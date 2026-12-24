@@ -1,7 +1,14 @@
 {
   "name": "wrong-once",
-  "owner": { "name": "Marco D'Elia" },
+  "owner": {
+    "name": "Marco D'Elia"
+  },
   "plugins": [
-    { "name": "wrong-once", "source": "./", "description": "An agent may get it wrong once. Not twice." }
-  ]
+    {
+      "name": "wrong-once",
+      "source": "./",
+      "description": "An agent may get it wrong once. Not twice."
+    }
+  ],
+  "description": "Wrong Once: a skill and hooks that stop AI agents repeating their mistakes."
 }
