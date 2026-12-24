@@ -69,7 +69,7 @@ What it cannot do: the correction check looks for common phrases in English, Ita
 
 ## Where the ideas come from
 
-In December 2026 we read the documentation of about 70 related projects, and the code of the closest ones. The code here is our own; these ideas are theirs, and several of these projects may suit you better:
+In December 2026 we looked at the introductions of about 70 related projects, and at key parts of the code or instructions of the closest ones. That was not a full review of any of them. The code here is our own; these ideas are theirs, and several of these projects may suit you better:
 
 - A second failure needs a barrier, not better wording: [task-observer](https://github.com/rebelytics/one-skill-to-rule-them-all) and [oops-i-did-it-again](https://github.com/Astezelex/oops-i-did-it-again-poc), which also asks why the old mechanism was silent.
 - Prefer design and checks to prose: [self-improvement](https://github.com/pskoett/pskoett-ai-skills).
