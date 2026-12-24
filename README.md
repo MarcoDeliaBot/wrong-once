@@ -63,6 +63,8 @@ The ledger is one plain file, `.wrong-once/ledger.jsonl`. It holds descriptions 
 
 `python ledger.py report` answers for your own project: which methods held for 14 days or more, which mistakes came back anyway, and where it is too early to say.
 
+One trial so far, on 24 December 2026: Claude Code with a local Qwen 3.8 model on Windows. After "No, that's wrong", the agent opened the skill unprompted, recorded the mistake, added a proven guard, repaired the page and scanned it. A new session then knew the mistake, and the guard fired when a page repeated it. The page was still written, because the guard only warned and the request said to copy the name exactly. One trial shows that the parts work together. It does not show that mistakes become rarer.
+
 What it cannot do: the correction check looks for common phrases in English, Italian, Spanish, German, French and Portuguese, so it misses some and flags some that are not corrections. A guard sees text, not judgement. And an agent can still name the same mistake in two different ways, which splits the count.
 
 ## Where the ideas come from
