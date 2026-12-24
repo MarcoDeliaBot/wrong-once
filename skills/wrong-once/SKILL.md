@@ -46,6 +46,7 @@ Ask first when the repair costs money, changes prices, deletes data, contacts pe
 
 ## 4. When the user says "check again"
 The same check gives the same answer, so change the check.
+A correction needs no special words. "Were there only ten?", "I count three" and the same request sent twice are corrections too. You judge this; the hook only knows common phrases.
 1. Assume the user is right: what are they looking at that you have not opened?
 2. List the sources you already used. They are no longer enough.
 3. Open at least two new ones, starting with what the user sees.
@@ -58,7 +59,9 @@ After two attempts with the same result, the method is wrong. Do not make a thir
 ## 5. Record it
 **First, the mistake.** Methods and guards belong to a recorded mistake. Name the kind by its cause, not by where it happened. Reuse an existing kind when the cause is the same.
 
-    ledger mistake --kind reported-without-looking --what "Said nothing was published; three posts were live" --rule "Open the site first"
+    ledger mistake --kind reported-without-looking --what "Said nothing was published; three posts were live" --cause "Read the log, not the site" --rule "Open the site first"
+
+`--cause` says why it happened, not what happened. If a new kind looks like one you already have, the script stops and shows it: same cause, same name; different cause, repeat with `--not-same-as`. If you find two names for one mistake later, join them: `ledger merge --kind a --into b --why "..."`.
 
 The script counts different days, not occurrences, and answers with what to do:
 
@@ -79,7 +82,11 @@ Prefer, in this order: `design` (the wrong choice no longer exists), `check` or 
     ledger guard --kind doubled-apostrophe --pattern "\w''\w" --say "Write one apostrophe" --bad "O''Brien" --good "O'Brien"
     ledger scan article.html
 
-A guard is accepted only if it catches the text that caused the mistake and leaves the correct text alone. Use the real text for `--bad` (`@file` reads it from a file). It warns by default. Use `--action block` only with the user's yes, and only for something that is never right. In an automation, run `ledger scan` as the step before publishing: it exits with 1 and names the line and the guard. Switch off a guard that disturbs real work with `ledger retire`.
+A guard is accepted only if it catches the text that caused the mistake and leaves the correct text alone. Use the real text for `--bad` (`@file` reads it from a file). Then replay it on texts that already exist, such as the published pages: `--against site/`. If it fires there, the script shows where: narrow the pattern, or announce the real mistakes with `--real-hits N`.
+
+It warns by default, once per file or command in a session. `--action ask` makes the user confirm each time: use it for prices, live sites and messages. `--action block` is for something that is never right and needs the user's yes. Both need `--against`. If the user wants a blocked action once, `ledger allow G1 --why "..."` lets one pass and keeps the guard; never run it without their yes.
+
+After a warning, the hook reads the file at the end of the turn and notes whether the mistake was fixed or kept. If the text was right, say so: `ledger outcome G1 --result false-alarm --why "..."`. After 3 false alarms a warning switches itself off; for ask and block guards, take it to the user. Add `--retire-when "..."` to a guard or method that depends on something that may change. In an automation, run `ledger scan` as the step before publishing: it exits with 1 and names the line and the guard. Switch off a guard that disturbs real work with `ledger retire`.
 
 **The ways you tried**, failed ones included:
 
@@ -89,7 +96,9 @@ The script refuses a way that already failed for the same problem, unless you sa
 
 Never record passwords, keys, tokens or personal data. The script stops common key formats, but it cannot recognise everything.
 
-**Whether it helped.** `ledger report` shows which methods held for 14 days or more, which mistakes came back anyway, and where it is too early to say. Use those words with the user; do not claim more.
+**When it goes well.** After a method exists, record each time the same situation came up and the mistake did not happen, with what you looked at: `ledger went-well --kind reported-without-looking --seen "opened the blog, two posts, 07:10"`. Silence is not success: a method that was never put to the test has proved nothing.
+
+**Whether it helped.** `ledger report` says that a method held only after 14 days and 5 occasions. It also shows which mistakes came back anyway, where there is not enough to say, and what each guard's warnings were worth. Use those words with the user; do not claim more.
 
 If a hook note says that a message may be a correction and it was not one, close it with `ledger dismiss --why "..."`.
 
@@ -107,7 +116,8 @@ Sometimes a copy does not exist or does not show the defect. Then testing on the
 If you cannot go back, or the test touches prices, money, customers or data to be deleted, the choice belongs to the user.
 
 ## 7. Before you send the answer
-- Did I open the real result?
+- Did I open the real result, after my last change?
+- What is not verified? Say it in the answer.
 - If the user corrected me: which new source did I open? If none, I have not checked.
 - Is there a defect I found and did not repair or report?
 - Does `ledger check` pass?

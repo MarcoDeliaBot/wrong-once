@@ -7,6 +7,7 @@ Exit codes: 0 fine, 1 open items or guard matches, 2 refused or wrong use.
 """
 import argparse
 import datetime as dt
+import difflib
 import json
 import os
 import re
@@ -39,6 +40,15 @@ SECRETS = [
     r"(?i)\b(?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{6,}",
 ]
 ENOUGH_DAYS = 14
+ENOUGH_CHANCES = 5  # times the situation came up again and went well
+FALSE_ALARMS = 3
+SAME_KIND = 0.5
+ALLOW_MINUTES = 60
+TEXT_FILES = {".html", ".htm", ".md", ".txt", ".csv", ".tsv", ".json", ".jsonl", ".xml", ".yml", ".yaml", ".toml", ".ini",
+              ".css", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".py", ".php", ".rb", ".go", ".rs", ".java", ".sh", ".ps1", ".sql"}
+SKIP_FOLDERS = {".git", "node_modules", FOLDER, "__pycache__", ".venv", "venv"}
+# A repeated group that repeats inside, like (a+)+, can hang on a long text.
+SLOW_PATTERN = re.compile(r"\((?:[^()\\]|\\.)*(?:[+*]|\{\d+,\d*\})(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,)")
 
 
 def stop(message):
@@ -65,6 +75,14 @@ def slug(text):
     return "-".join(re.findall(r"\w+", text.lower().replace("_", " ")))
 
 
+def merged(events, kind):
+    """The name a kind goes by now. Merges are followed in the order they were made."""
+    for e in events:
+        if e["type"] == "merge" and e["kind"] == kind:
+            kind = e["into"]
+    return kind
+
+
 def load(folder=None):
     path, events = (folder or home()) / "ledger.jsonl", []
     if path.exists():
@@ -74,14 +92,18 @@ def load(folder=None):
                     events.append(json.loads(line))
                 except json.JSONDecodeError:
                     stop(f"{path} line {number} is not valid JSON. Repair it; nothing was written.")
-    return sorted(events, key=lambda e: e["at"])
+    events.sort(key=lambda e: e["at"])
+    for e in events:
+        if e["type"] != "merge" and "kind" in e:
+            e["kind"] = merged(events, e["kind"])
+    return events
 
 
-def save(event):
+def save(event, folder=None):
     for value in event.values():
         if isinstance(value, str) and any(re.search(p, value) for p in SECRETS):
             stop("this text looks like it contains a secret. Nothing was written.")
-    folder = home()
+    folder = folder or home()
     folder.mkdir(parents=True, exist_ok=True)
     event = {"at": dt.datetime.now(dt.timezone.utc).isoformat(), **event}
     with (folder / "ledger.jsonl").open("a", encoding="utf-8", newline="\n") as handle:
@@ -119,12 +141,45 @@ def guards_of(events):
     return [g for g in of(events, "guard") if g["id"] not in retired]
 
 
+def allowance(events, number):
+    """An unused, recent permission to let this guard pass once."""
+    given = [e for e in of(events, "allow") if e["id"] == number]
+    used = sum(e["id"] == number for e in of(events, "allow-used"))
+    if len(given) <= used:
+        return False
+    age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(given[-1]["at"])
+    return age <= dt.timedelta(minutes=ALLOW_MINUTES)
+
+
+def stems(text):
+    return {w[:6] for w in norm(text.replace("-", " ").replace("_", " ")).split() if len(w) > 3}
+
+
+def likeness(kind, cause, other, other_cause):
+    """0 to 1. Compares the names by letters, and names plus causes by the words they share."""
+    names = difflib.SequenceMatcher(None, kind, other).ratio()
+    a, b = stems(kind + " " + cause), stems(other + " " + other_cause)
+    shared = len(a & b)
+    words = shared / min(len(a), len(b)) if shared >= 2 else 0
+    return max(names if names >= 0.8 else 0, words)
+
+
+def lookalikes(events, kind, cause):
+    found = []
+    for other in kinds_of(events):
+        causes = [e.get("cause", "") for e in of(events, "mistake", other)]
+        score = max(likeness(kind, cause, other, c) for c in causes)
+        if score >= SAME_KIND:
+            found.append((score, other, causes[-1]))
+    return sorted(found, reverse=True)
+
+
 def matches(guard, text):
     return re.search(guard["pattern"], text, re.MULTILINE)
 
 
 def known_kind(events, text):
-    kind = slug(text)
+    kind = merged(events, slug(text))
     if kind not in kinds_of(events):
         stop(f"no mistake of kind '{kind}' is recorded yet. Record it first with 'mistake', then repeat this "
              f"command. Known kinds: {', '.join(kinds_of(events)) or 'none'}")
@@ -139,6 +194,22 @@ def text_of(value):
         return Path(value[1:]).read_text(encoding="utf-8")
     except OSError as error:
         stop(f"cannot read {value[1:]}: {error.strerror}")
+
+
+def texts_in(names):
+    """Existing text files, folders included, for the replay of a new guard."""
+    for name in names:
+        path = Path(name)
+        if path.is_dir():
+            files = sorted(f for f in path.rglob("*") if f.suffix.lower() in TEXT_FILES and f.is_file()
+                           and not SKIP_FOLDERS & set(f.relative_to(path).parts))
+        elif path.is_file():
+            files = [path]
+        else:
+            stop(f"--against: {name} does not exist.")
+        for file in files:
+            if file.stat().st_size <= 2_000_000:
+                yield file, file.read_text(encoding="utf-8", errors="replace")
 
 
 def cmd_init(_):
@@ -158,10 +229,20 @@ def cmd_mistake(a):
         stop("--day must be YYYY-MM-DD.")
     if day > today:
         stop("--day is in the future.")
-    kind, known = slug(a.kind), kinds_of(events)
+    kind, known = merged(events, slug(a.kind)), kinds_of(events)
     if not kind:
         stop("--kind is empty.")
-    save({"type": "mistake", "kind": kind, "day": day.isoformat(), "what": a.what, "rule": a.rule})
+    if not a.cause.strip():
+        stop("--cause is empty. Why did it happen? If you do not know yet, write what you still have to find out.")
+    if kind not in known:
+        other = {slug(k) for k in a.not_same_as or []}
+        close = [c for c in lookalikes(events, kind, a.cause) if c[1] not in other]
+        if close:
+            stop("this may be a kind that already exists, and two names would split the count:\n"
+                 + "\n".join(f"  {k} (cause: {c or 'not recorded'})" for _, k, c in close[:3])
+                 + "\nSame cause: use that --kind. Different cause: repeat with --not-same-as "
+                 + " ".join(k for _, k, _ in close))
+    save({"type": "mistake", "kind": kind, "day": day.isoformat(), "what": a.what, "cause": a.cause, "rule": a.rule})
     if kind not in known and known:
         print("New kind. Existing kinds, in case the cause is the same: " + ", ".join(known))
     events = load()
@@ -190,6 +271,8 @@ def cmd_method(a):
     event = {"type": "method", "kind": kind, "by": a.by, "change": a.change}
     if a.old_method:
         event["old_method"] = a.old_method
+    if a.retire_when:
+        event["retire_when"] = a.retire_when
     save(event)
     print(f"{kind}: new method recorded ({a.by}). Test it on the case that failed.")
 
@@ -204,16 +287,38 @@ def cmd_guard(a):
         found = re.compile(a.pattern, re.MULTILINE)
     except re.error as error:
         stop(f"the pattern is not valid: {error}")
+    if SLOW_PATTERN.search(a.pattern):
+        stop("a repeated group contains another repeat, like (a+)+. It can hang on a long text. Write it simpler.")
     if not bad.strip() or not good.strip():
         stop("--bad and --good must not be empty.")
     if not found.search(bad):
         stop("the guard does not catch the text that caused the mistake.")
     if found.search(good):
         stop("the guard also catches the correct text.")
+    if a.action != "warn" and not a.against:
+        stop(f"a guard that can {a.action} must first run on existing texts: --against FILE_OR_FOLDER ...")
+    read, hits = 0, []
+    for file, text in texts_in(a.against or []):
+        read += 1
+        hit = found.search(text)
+        if hit:
+            piece = " ".join(text[max(0, hit.start() - 30):hit.end() + 30].split())[:120]
+            hits.append(f"  {file}:{text.count(chr(10), 0, hit.start()) + 1}: {piece}")
+    if a.against and not read:
+        stop("--against found no text files. A replay on nothing proves nothing.")
+    if len(hits) != a.real_hits:
+        stop(f"on the {read} existing text(s) this guard fires in {len(hits)}, and you announced {a.real_hits}:\n"
+             + "\n".join(hits[:10]) + "\nIf they are correct texts, narrow the pattern. If each one really holds the "
+             f"mistake, repair them, or repeat with --real-hits {len(hits)}.")
     number = f"G{len(of(events, 'guard')) + 1}"
-    save({"type": "guard", "id": number, "kind": kind, "pattern": a.pattern, "say": a.say,
-          "action": a.action, "bad": bad[:500], "good": good[:500]})
+    event = {"type": "guard", "id": number, "kind": kind, "pattern": a.pattern, "say": a.say,
+             "action": a.action, "bad": bad[:500], "good": good[:500], "replayed": read}
+    if a.retire_when:
+        event["retire_when"] = a.retire_when
+    save(event)
     print(f"{number} added: catches the original mistake, leaves the correct text alone ({a.action}).")
+    print(f"Replayed on {read} existing text(s), {len(hits)} with the real mistake." if read else
+          "NOT replayed on existing texts, so its false alarms are unknown. Next time add --against FILE_OR_FOLDER.")
 
 
 def cmd_retire(a):
@@ -221,6 +326,61 @@ def cmd_retire(a):
         stop(f"no active guard {a.id}.")
     save({"type": "retire", "id": a.id, "why": a.why})
     print(f"{a.id} retired.")
+
+
+def cmd_allow(a):
+    guard = next((g for g in guards_of(load()) if g["id"] == a.id), None)
+    if not guard:
+        stop(f"no active guard {a.id}.")
+    if guard["action"] == "warn":
+        stop(f"{a.id} only warns, so there is nothing to allow.")
+    save({"type": "allow", "id": a.id, "why": a.why})
+    print(f"{a.id} lets one action pass within {ALLOW_MINUTES} minutes. The guard stays on.")
+
+
+def tally(events, number):
+    """What happened after this guard fired."""
+    results = [e["result"] for e in of(events, "outcome") if e["id"] == number]
+    return {"fired": sum(e["id"] == number for e in of(events, "fired")),
+            **{r: results.count(r) for r in ("fixed", "kept", "false-alarm")}}
+
+
+def cmd_outcome(a):
+    guard = next((g for g in guards_of(load()) if g["id"] == a.id), None)
+    if not guard:
+        stop(f"no active guard {a.id}.")
+    save({"type": "outcome", "id": a.id, "result": a.result, "why": a.why})
+    wrong = tally(load(), a.id)["false-alarm"]
+    print(f"{a.id}: {a.result} recorded. False alarms so far: {wrong}.")
+    if a.result == "false-alarm" and wrong >= FALSE_ALARMS:
+        if guard["action"] == "warn":
+            save({"type": "retire", "id": a.id, "why": f"{wrong} false alarms"})
+            print(f"DO: {a.id} is switched off after {wrong} false alarms. Write a narrower guard.")
+        else:
+            print(f"DO: {a.id} can {guard['action']}, so only the user switches it off. Show them the {wrong} false alarms.")
+
+
+def cmd_went_well(a):
+    events = load()
+    kind, seen = known_kind(events, a.kind), norm(a.seen)
+    if not seen:
+        stop("--seen is empty. What did you look at that shows it went well?")
+    today = dt.date.today().isoformat()
+    if any(e["day"] == today and norm(e["seen"]) == seen for e in of(events, "went-well", kind)):
+        stop("this occasion is already recorded today.")
+    save({"type": "went-well", "kind": kind, "day": today, "seen": a.seen})
+    print(f"{kind}: {verdict(load(), kind, dt.date.today())}.")
+
+
+def cmd_merge(a):
+    events = load()
+    kind, into = known_kind(events, a.kind), known_kind(events, a.into)
+    if kind == into:
+        stop("these are already the same kind.")
+    save({"type": "merge", "kind": kind, "into": into, "why": a.why})
+    events = load()
+    print(f"{kind} now counts as {into}: {len(days_of(events, into))} different day(s)."
+          + (" OPEN: the method must change." if is_open(events, into) else ""))
 
 
 def cmd_scan(a):
@@ -273,7 +433,7 @@ def cmd_look(a):
         when = e.get("day", e["at"][:10])
         print(when, {
             "tried": lambda: f"TRIED [{e['result']}] {e['problem']}: {e['way']} -> {e['why']}",
-            "mistake": lambda: f"MISTAKE {e['kind']}: {e['what']} -> rule: {e['rule']}",
+            "mistake": lambda: f"MISTAKE {e['kind']}: {e['what']} -> cause: {e.get('cause', 'not recorded')} -> rule: {e['rule']}",
             "method": lambda: f"METHOD {e['kind']} ({e['by']}): {e['change']}",
             "guard": lambda: f"GUARD {e['id']} {e['kind']}: {e['say']}",
         }[e["type"]]())
@@ -292,7 +452,7 @@ def cmd_check(_):
 
 
 def verdict(events, kind, today):
-    """Did the latest method hold? Only later days count, and only after enough time."""
+    """Did the latest method hold? It needs time and occasions: silence proves nothing."""
     methods = of(events, "method", kind)
     if not methods:
         return "no method yet"
@@ -300,7 +460,12 @@ def verdict(events, kind, today):
     if any(day > since.isoformat() for day in days_of(events, kind)):
         return "came back"
     waited = (today - since).days
-    return f"held for {waited} days" if waited >= ENOUGH_DAYS else f"too early ({waited} of {ENOUGH_DAYS} days)"
+    chances = sum(e["at"] > methods[-1]["at"] for e in of(events, "went-well", kind))
+    if waited < ENOUGH_DAYS:
+        return f"too early ({waited} of {ENOUGH_DAYS} days, {chances} of {ENOUGH_CHANCES} occasions)"
+    if chances < ENOUGH_CHANCES:
+        return f"not enough occasions ({chances} of {ENOUGH_CHANCES} in {waited} days)"
+    return f"held: {chances} occasions in {waited} days"
 
 
 def cmd_report(_):
@@ -313,11 +478,23 @@ def cmd_report(_):
         results.append(result)
         text = current(events, kind).replace("|", "/").replace("\n", " ")
         print(f"| {kind} | {len(days)} | {days[-1]} | {text} | {'OPEN' if is_open(events, kind) else result} |")
+    guards = guards_of(events)
+    if guards:
+        print("\n| Guard | Action | Replayed on | Fired | Fixed after | Kept anyway | False alarms |\n|---|---|---|---|---|---|---|")
+        for g in guards:
+            n = tally(events, g["id"])
+            print(f"| {g['id']} {g['kind']} | {g['action']} | {g.get('replayed', 0)} texts | {n['fired']} | {n['fixed']} "
+                  f"| {n['kept']} | {n['false-alarm']} |")
+    ends = [(g["id"], g["retire_when"]) for g in guards if g.get("retire_when")]
+    ends += [(k, m[-1]["retire_when"]) for k in kinds for m in [of(events, "method", k)] if m and m[-1].get("retire_when")]
+    for name, when in ends:
+        print(f"Retire {name} when: {when}")
     print(f"\nKinds of mistake: {len(kinds)}. Came back on another day: "
           f"{sum(len(days_of(events, k)) > 1 for k in kinds)}.\n"
-          f"Methods that held {ENOUGH_DAYS}+ days: {sum(r.startswith('held') for r in results)}. "
+          f"Methods that held ({ENOUGH_DAYS}+ days and {ENOUGH_CHANCES}+ occasions): "
+          f"{sum(r.startswith('held') for r in results)}. "
           f"Came back anyway: {results.count('came back')}. "
-          f"Too early to say: {sum(r.startswith('too early') for r in results)}.\n"
+          f"Too early to say: {sum(r.startswith(('too early', 'not enough')) for r in results)}.\n"
           f"Active guards: {len(guards_of(events))}. Ways tried: {len(tried)}, "
           f"failed: {sum(e['result'] == 'failed' for e in tried)}.")
 
@@ -339,16 +516,26 @@ def main(argv=None):
         return c
 
     add("init", cmd_init, "create the ledger folder")
-    add("mistake", cmd_mistake, "record a mistake and count its days (--day only for a past day you can prove)",
-        ("kind", "what", "rule"), ("day",))
-    c = add("method", cmd_method, "record the new method for a mistake", ("kind", "change"))
+    c = add("mistake", cmd_mistake, "record a mistake and count its days (--day only for a past day you can prove)",
+        ("kind", "what", "cause", "rule"), ("day",))
+    c.add_argument("--not-same-as", nargs="+", metavar="KIND")
+    c = add("method", cmd_method, "record the new method for a mistake", ("kind", "change"), ("retire-when",))
     c.add_argument("--by", required=True, choices=["design", "check", "script", "template", "source", "process"])
     c.add_argument("--old-method", choices=["too-narrow", "not-run", "wrong-cause"])
     c = add("guard", cmd_guard, "add a text guard, proven on the original mistake (@file reads a file)",
-            ("kind", "pattern", "say", "bad", "good"))
-    c.add_argument("--action", choices=["warn", "block"], default="warn")
+            ("kind", "pattern", "say", "bad", "good"), ("retire-when",))
+    c.add_argument("--action", choices=["warn", "ask", "block"], default="warn")
+    c.add_argument("--against", nargs="+", metavar="FILE_OR_FOLDER", help="existing texts to replay the guard on")
+    c.add_argument("--real-hits", type=int, default=0, help="how many of them really hold the mistake")
     c = add("retire", cmd_retire, "switch a guard off", ("why",))
     c.add_argument("id")
+    c = add("allow", cmd_allow, "let an ask or block guard pass once, with the user's yes", ("why",))
+    c.add_argument("id")
+    c = add("outcome", cmd_outcome, "say what a guard's warning was worth", ("why",))
+    c.add_argument("id")
+    c.add_argument("--result", required=True, choices=["fixed", "kept", "false-alarm"])
+    add("went-well", cmd_went_well, "the situation came up again and the mistake did not happen", ("kind", "seen"))
+    add("merge", cmd_merge, "two names, one mistake: count them together", ("kind", "into", "why"))
     c = add("scan", cmd_scan, "check files, or - for stdin, against the guards")
     c.add_argument("files", nargs="+")
     c = add("tried", cmd_tried, "record a way you tried", ("problem", "way", "why"), ("reason", "undo", "changed"))
