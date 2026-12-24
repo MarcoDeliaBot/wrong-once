@@ -16,3 +16,10 @@ Real situations, with names and details removed.
 | The time in a message was estimated and wrong | `wrong-time-window` | Read the clock |
 
 The last row is the same kind as the second, on another day. That is the point of the count: the method had to change, from "be careful with times" to "take the time from a clock".
+
+## A guard from a real case
+
+An automation published names with two apostrophes. The rule "check the names" did not hold. The method that did: a guard on the generated text, run as the step before publishing.
+
+    ledger guard --kind doubled-apostrophe --pattern "\w''\w" --say "Write one apostrophe" --bad "O''Brien" --good "O'Brien"
+    ledger scan draft.html || stop the publishing step

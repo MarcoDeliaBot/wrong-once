@@ -1,19 +1,19 @@
 ---
-name: twice-shy
-description: Use before reporting that something worked, failed or stopped, whenever a defect is found, and whenever the user corrects you or says "check again" or "are you sure". Verifies against what the user sees, repairs the cause, counts on how many different days each kind of mistake came back, and changes the method when a rule did not hold.
+name: wrong-once
+description: Use before reporting that something worked, failed or stopped, whenever a defect is found, and whenever the user corrects you or says "check again" or "are you sure". Verifies against what the user sees, repairs the cause, counts on how many different days each kind of mistake came back, changes the method when a rule did not hold, and scans texts, pages and commands for mistakes already made.
 license: MIT
 ---
 
-# Twice Shy
+# Wrong Once
 
 A mistake is normal. Denying it, freezing in front of it, or trying the same thing again is not.
 Writing a rule down does not prove the rule works. If the mistake comes back, the rule failed: change the method, not the wording.
 
-`scripts/ledger.py` keeps the count, because an agent that counts its own mistakes from memory gets it wrong. It needs Python 3.9+ and nothing else. Below, `ledger` means `python <this skill's folder>/scripts/ledger.py`, run from the project's root folder. It writes `.twice-shy/ledger.jsonl` there.
+`scripts/ledger.py` keeps the count, because an agent that counts its own mistakes from memory gets it wrong. It needs Python 3.9+ and nothing else. Below, `ledger` means `python <this skill's folder>/scripts/ledger.py`. Run `ledger init` in the project's root folder; after that it finds `.wrong-once/` from any subfolder. To share one ledger between projects, set `WRONG_ONCE_HOME` to a folder.
 
 ## 0. Start
-1. If `.twice-shy/` does not exist, run `ledger init`. If `.twice-shy/profile.md` still has blanks, fill in what you know and ask the user only for what blocks the work.
-2. Read `.twice-shy/profile.md`: what the user looks at, what always needs a yes, and how they like to be answered.
+1. If `.wrong-once/` does not exist, run `ledger init`. If `.wrong-once/profile.md` still has blanks, fill in what you know and ask the user only for what blocks the work.
+2. Read `.wrong-once/profile.md`: what the user looks at, what always needs a yes, and how they like to be answered.
 3. Run `ledger check`. An open item means that a mistake came back and nobody has changed the method yet.
 
 If the user asked only for an analysis or an answer, give that and change nothing.
@@ -70,7 +70,16 @@ The script counts different days, not occurrences, and answers with what to do:
 
 From the second day on, the item stays open until you record the new method:
 
-    ledger method --kind reported-without-looking --guard check --change "Report step fails unless a page URL and time are attached"
+    ledger method --kind reported-without-looking --by check --change "Report step fails unless a page URL and time are attached"
+
+Prefer, in this order: `design` (the wrong choice no longer exists), `check` or `script` (it stops by itself), `template`, `source`, `process`. If a method already existed, find out why it stayed silent and say so with `--old-method`: `too-narrow` (it missed this shape), `not-run` (nothing called it) or `wrong-cause`.
+
+**A guard, when a text pattern can catch the mistake.** It works on page texts, articles, messages, settings and commands:
+
+    ledger guard --kind doubled-apostrophe --pattern "\w''\w" --say "Write one apostrophe" --bad "O''Brien" --good "O'Brien"
+    ledger scan article.html
+
+A guard is accepted only if it catches the text that caused the mistake and leaves the correct text alone. Use the real text for `--bad` (`@file` reads it from a file). It warns by default. Use `--action block` only with the user's yes, and only for something that is never right. In an automation, run `ledger scan` as the step before publishing: it exits with 1 and names the line and the guard. Switch off a guard that disturbs real work with `ledger retire`.
 
 **The ways you tried**, failed ones included:
 
@@ -79,6 +88,10 @@ From the second day on, the item stays open until you record the new method:
 The script refuses a way that already failed for the same problem, unless you say what is different now with `--changed`.
 
 Never record passwords, keys, tokens or personal data. The script stops common key formats, but it cannot recognise everything.
+
+**Whether it helped.** `ledger report` shows which methods held for 14 days or more, which mistakes came back anyway, and where it is too early to say. Use those words with the user; do not claim more.
+
+If a hook note says that a message may be a correction and it was not one, close it with `ledger dismiss --why "..."`.
 
 ## 6. Where to test: a choice, not an accident
 Prefer a copy: a duplicate, staging, a draft, fake data, sending switched off.

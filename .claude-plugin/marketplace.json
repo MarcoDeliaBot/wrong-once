@@ -1,0 +1,7 @@
+{
+  "name": "wrong-once",
+  "owner": { "name": "Marco D'Elia" },
+  "plugins": [
+    { "name": "wrong-once", "source": "./", "description": "An agent may get it wrong once. Not twice." }
+  ]
+}

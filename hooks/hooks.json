@@ -1,0 +1,50 @@
+{
+  "description": "Wrong Once: silent in projects without a ledger.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" session || python \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" session",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" prompt || python \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" prompt",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Write|Edit|NotebookEdit|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" tool || python \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" tool",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" stop || python \"${CLAUDE_PLUGIN_ROOT}/skills/wrong-once/scripts/hook.py\" stop",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
