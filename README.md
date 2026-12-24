@@ -69,7 +69,7 @@ What it cannot do: the correction check looks for common phrases in English, Ita
 
 ## Where the ideas come from
 
-In December 2026 we looked at the introductions of about 70 related projects, and at key parts of the code or instructions of the closest ones. That was not a full review of any of them. The code here is our own; these ideas are theirs, and several of these projects may suit you better:
+In December 2026 we reviewed 73 related projects: 234 files opened, 158 of them read in full or nearly so, code included in 58 projects. In large projects we read only the part about mistakes. We ran none of them. The code here is our own; these ideas are theirs, and several of these projects may suit you better:
 
 - A second failure needs a barrier, not better wording: [task-observer](https://github.com/rebelytics/one-skill-to-rule-them-all) and [oops-i-did-it-again](https://github.com/Astezelex/oops-i-did-it-again-poc), which also asks why the old mechanism was silent.
 - Prefer design and checks to prose: [self-improvement](https://github.com/pskoett/pskoett-ai-skills).
@@ -78,7 +78,9 @@ In December 2026 we looked at the introductions of about 70 related projects, an
 - Measure whether a correction held, and say "too early" when it is: [AgentRecall-X](https://github.com/Goldentrii/AgentRecall-X) and [wisen](https://github.com/Vela3202019/wisen).
 - Ask at the end of the turn, then let go: [proof-of-done](https://github.com/ilkido-dot/proof-of-done).
 
-What we add: counting by different days, refusing a way that already failed, "check again" as a change of sources, testing live as a deliberate choice, and one guard format for texts, pages and commands.
+No single idea here is new. What differs is the mix: one small standard-library tool that also works on Windows, makes no model or network call, and treats texts and web pages like code.
+
+One result to keep in mind: [mnemo](https://github.com/xyrlan/mnemo) measured that showing a rule raises how often it is followed, yet found almost no repeated corrections prevented. So a rule in context is not enough, and this project has not yet shown that it does better.
 
 ## Tests
 
