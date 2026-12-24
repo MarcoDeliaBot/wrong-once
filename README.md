@@ -18,6 +18,42 @@ Wrong Once is a free skill and Claude Code plugin for people who let AI agents w
 | "It works", but the last check failed | Check again, or say what is not verified |
 | Work that can only be tested live | Say why, save a way back, test the smallest thing, tell you |
 
+## Your rules, on a card with switches
+
+```
+python skills/wrong-once/scripts/board.py
+```
+
+It opens a page on your computer. Pin a rule, change it by hand, switch it off for today, take it to another AI. The page only listens on your machine, and everything is one readable file: `.wrong-once/rules.json`.
+
+| Level | What it means |
+|---|---|
+| **Never bend** | The agent is stopped when a check finds it broken. Only you can make a rule this strict |
+| **Flexible** | The agent follows it. If it must bend one, it says so and why |
+| **On trial** | Observed, not enforced. New ideas arrive here, switched off, and wait for your click |
+
+- **A detour, not only a ban.** "Do not open GitHub in the browser" carries "Do this instead: use the `gh` command". When the hook stops the agent, it shows the way that works.
+- **Why does it keep slipping?** For rules with a check, such as the language of the answers, each occasion is counted with what surrounded it. `rules.py study R1` compares: "slipped 7 of 14 after reading tool output in English, 0 of 26 without". The numbers here are an example, and they show circumstances, not proof.
+- **Any AI.** Export to `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Cursor, or a text to paste into any chat. Outside Claude Code nothing enforces them: they are text.
+
+## Vaccines: learn from mistakes you never made
+
+A vaccine is a guard from someone else's mistake. It is not trusted: on arrival it must catch its own mistake, spare the correct text, and stay silent on *your* existing texts. Then it warns, and never blocks.
+
+```
+$ python lab.py import vaccines/web-texts.json --against site/
+  G1       unfilled-placeholder: proven here on 48 text(s)
+  refused  doubled-apostrophe: it fires on 2 of your texts: site/about.html, site/team.html
+```
+
+`lab.py export` makes your own. It stops when it sees an email address, a phone number, a path or a key, but read the file before you share it.
+
+**Fire drill.** `lab.py drill` sets off every guard on a copy and reports the ones that stay silent. On its first run here it found that all imported vaccines were dead, because of a bug that the ordinary tests had missed.
+
+## Night shift
+
+Switch on "Look for solutions at night" on the card and schedule `python night.py` once an hour, with cron or the Windows Task Scheduler. Inside your hours, once a night, it takes what is still unsolved, asks the `claude` command you already use to search the web, and leaves notes and ideas for the morning. It gets web search and nothing else: no files, no commands. It uses your plan's allowance, stops at the first refusal, and cannot know how much allowance is left. The description of the problem goes to that AI and into web searches.
+
 ## Guards that proved themselves
 
 A guard is a text pattern with a reason. It is accepted only if it catches the text that caused the mistake **and** leaves the correct text alone. Add `--against site/` to replay it on the texts you already have: if it fires on correct ones, it is refused.
@@ -41,7 +77,7 @@ draft.html:12: G1 doubled-apostrophe: Write one apostrophe
 
 ## Install
 
-You need Python 3.9 or later. The scripts use no other packages and make no network calls.
+You need Python 3.9 or later. The scripts use no other packages and make no network calls, except the night shift, which is off until you switch it on.
 
 **Claude Code, with hooks.** Inside Claude Code:
 
@@ -54,14 +90,16 @@ Then, in your project: `Use wrong-once in this project.` The hooks stay silent i
 
 | Hook | What it does |
 |---|---|
-| Session start | Shows open items and the current rules, as notes. Text that reads like an order to the agent is removed |
+| Session start | Shows your rules, open items and the current rules, as notes. Text that reads like an order to the agent is removed |
 | Your message | If it looks like a correction, reminds the agent what a correction means. The agent decides whether it is one |
-| Before a tool runs | Compares the text or command with your guards: warns, asks or blocks |
-| End of the turn | Asks once if a correction was not recorded, or if the answer says "it works" after a failed check or with nothing opened since the last change. Reads the files a guard warned about and notes whether the mistake is still there |
+| Before a tool runs | Stops tools your rules forbid. Asks you before the agent weakens a rule or a guard. Compares the text or command with your guards: warns, asks or blocks |
+| End of the turn | Checks the language of the answer, if you have a rule for it. Asks once if a correction was not recorded, or if the answer says "it works" after a failed check or with nothing opened since the last change. Reads the files a guard warned about and notes whether the mistake is still there |
 
 **Other agents, without hooks.** Copy `skills/wrong-once` into the agent's skills folder, for Codex `~/.codex/skills/`. The agent then has to remember to use it, which is weaker.
 
 **One ledger for several projects.** Set `WRONG_ONCE_HOME` to a folder.
+
+**Old conversations.** `lab.py past FOLDER` reads Claude Code sessions, or a claude.ai or ChatGPT export, and lists likely corrections, so that the ledger does not start empty. It stores nothing.
 
 ## Your data
 
@@ -73,7 +111,7 @@ The ledger is one plain file, `.wrong-once/ledger.jsonl`. It holds descriptions 
 
 One trial with a real model so far (version 0.2, 24 December 2026): Claude Code with a local Qwen 3.8 model on Windows. After "No, that's wrong", the agent opened the skill unprompted, recorded the mistake, added a proven guard, repaired the page and scanned it. A new session then knew the mistake, and the guard fired when a page repeated it. The page was still written, because the guard only warned and the request said to copy the name exactly. We stopped the slow local model before it finished that session. One trial shows that the parts work together. It does not show that mistakes become rarer.
 
-Version 0.3 ran end to end in Claude Code 2.1.358 on Linux with a scripted stand-in for the model. That proves that the hooks fire and stop what they should. It says nothing about how a real model behaves with them.
+Version 0.4 ran end to end in Claude Code 2.1.358 on Linux with a scripted stand-in for the model. That proves that the hooks fire and stop what they should. It says nothing about how a real model behaves with them.
 
 What it cannot do:
 
@@ -81,6 +119,9 @@ What it cannot do:
 - Occasions are recorded by the agent, so they are its word, not proof.
 - The check on "it works" knows common phrases and common test commands. It misses others.
 - Two names for one mistake are noticed when they share words, not when they are synonyms.
+- Most rules have no automatic check. `lab.py drill` says how many rest on the agent alone.
+- The language check needs at least twelve words, and knows six languages.
+- The night shift was tested with a stand-in, not yet with a real AI searching for a night.
 - A guard sees text, not judgement. An agent with a shell can also edit the ledger file directly: the guards stop mistakes, not sabotage.
 
 ## Where the ideas come from
@@ -99,6 +140,11 @@ In December 2026 we reviewed 73 related projects: 234 files opened, 158 of them 
 - Ignore pasted text and false corrections: [claudalyst](https://github.com/catanet/claudalyst) and [instinct](https://github.com/koscak-labs/instinct).
 - Notice two names for one lesson: [reflect](https://github.com/rohansx/reflect). Remind once per session: [agent-dejavu](https://github.com/kokko0218/agent-dejavu).
 - Treat stored text as data, not orders: [satori](https://github.com/timoncool/satori) and [skillmem](https://github.com/liza-studio/skillmem).
+
+- A rule as a bet that can be lost: [learn-from-lessons](https://github.com/assassin808/learn-from-lessons) and [retro-skill](https://github.com/lufox-digital/retro-skill). The goldfish test: ThumbGate.
+- Proving a guard on arrival, and testing the real installation: Grudge. Moving lessons between computers: [compounded](https://github.com/ankitkr3/compounded).
+- A page to edit what was learned: [claude-smart](https://github.com/ReflexioAI/claude-smart). Nightly work on corrections: wisen.
+- A judge who did not make the mistake: [claude-worktrace](https://github.com/thumperL/claude-worktrace).
 
 No single idea here is new. What differs is the mix: one small standard-library tool that also works on Windows, makes no model or network call, and treats texts and web pages like code.
 

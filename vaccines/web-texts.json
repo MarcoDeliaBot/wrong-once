@@ -1,0 +1,59 @@
+{
+  "format": "wrong-once-vaccine/1",
+  "doses": [
+    {
+      "kind": "unfilled-placeholder",
+      "cause": "A template was sent before its blanks were filled",
+      "pattern": "\\[(?:your|insert|company|customer|client|first|last|product) ?(?:name|title|here|company|email|date|price)?\\]|\\{\\{ ?\\w+ ?\\}\\}",
+      "say": "Fill in the blank, or remove it",
+      "bad": "Dear [customer name], thank you for your order.",
+      "good": "Dear Anna, thank you for your order.",
+      "retire_when": ""
+    },
+    {
+      "kind": "filler-text-left",
+      "cause": "The sample text of a theme was never replaced",
+      "pattern": "(?i)\\blorem ipsum\\b",
+      "say": "Write the real text",
+      "bad": "Lorem ipsum dolor sit amet, consectetur.",
+      "good": "We repair boilers in one day.",
+      "retire_when": ""
+    },
+    {
+      "kind": "local-address-published",
+      "cause": "A link was copied from the test computer",
+      "pattern": "https?://(?:localhost|127\\.0\\.0\\.1)(?::\\d+)?/",
+      "say": "Use the public address",
+      "bad": "<a href=\"http://localhost:3000/contact\">Contact</a>",
+      "good": "<a href=\"https://example.com/contact\">Contact</a>",
+      "retire_when": ""
+    },
+    {
+      "kind": "doubled-apostrophe",
+      "cause": "A name was escaped twice on its way to the page",
+      "pattern": "\\w''\\w",
+      "say": "Write one apostrophe",
+      "bad": "O''Brien",
+      "good": "O'Brien",
+      "retire_when": ""
+    },
+    {
+      "kind": "chat-talk-in-the-text",
+      "cause": "The answer of the assistant was pasted whole, greeting included",
+      "pattern": "(?i)\\bas an ai (?:language )?model\\b|^(?:sure|certainly)[,!] here(?:'s| is)\\b",
+      "say": "Remove what the assistant says to the user",
+      "bad": "Sure! Here's the article you asked for:",
+      "good": "How to clean a coffee machine",
+      "retire_when": ""
+    },
+    {
+      "kind": "broken-accents",
+      "cause": "A text was read with the wrong encoding",
+      "pattern": "Ã[\\x80-\\xbf©¨¬²¹ ]|â€[™œ\\x9d“”]",
+      "say": "Read and write the file as UTF-8",
+      "bad": "La qualitÃ  del caffÃ¨",
+      "good": "La qualità del caffè",
+      "retire_when": ""
+    }
+  ]
+}

@@ -14,7 +14,8 @@ Writing a rule down does not prove the rule works. If the mistake comes back, th
 ## 0. Start
 1. If `.wrong-once/` does not exist, run `ledger init`. If `.wrong-once/profile.md` still has blanks, fill in what you know and ask the user only for what blocks the work.
 2. Read `.wrong-once/profile.md`: what the user looks at, what always needs a yes, and how they like to be answered.
-3. Run `ledger check`. An open item means that a mistake came back and nobody has changed the method yet.
+3. Read the user's rules: `rules list` (`rules` means `python <this skill's folder>/scripts/rules.py`). They come before your habits. See section 8.
+4. Run `ledger check`. An open item means that a mistake came back and nobody has changed the method yet.
 
 If the user asked only for an analysis or an answer, give that and change nothing.
 
@@ -73,7 +74,9 @@ The script counts different days, not occurrences, and answers with what to do:
 
 From the second day on, the item stays open until you record the new method:
 
-    ledger method --kind reported-without-looking --by check --change "Report step fails unless a page URL and time are attached"
+    ledger method --kind reported-without-looking --by check --change "Report step fails unless a page URL and time are attached" --expect "No report without a page address in the next weeks."
+
+`--expect` is your bet: what will be different if you are right. When the mistake comes back, the script shows you the lost bet.
 
 Prefer, in this order: `design` (the wrong choice no longer exists), `check` or `script` (it stops by itself), `template`, `source`, `process`. If a method already existed, find out why it stayed silent and say so with `--old-method`: `too-narrow` (it missed this shape), `not-run` (nothing called it) or `wrong-cause`.
 
@@ -92,7 +95,9 @@ After a warning, the hook reads the file at the end of the turn and notes whethe
 
     ledger tried --problem "report is wrong" --way "reread the same log" --result failed --why "log does not show published pages" --where read-only
 
-The script refuses a way that already failed for the same problem, unless you say what is different now with `--changed`.
+Record the way that worked too: when the same problem returns, the script shows it. It refuses a way that already failed for the same problem, unless you say what is different now with `--changed`.
+
+A rule must pass the goldfish test: someone who never saw this chat must know what to do. "As I said" and "be more careful" are refused.
 
 Never record passwords, keys, tokens or personal data. The script stops common key formats, but it cannot recognise everything.
 
@@ -122,5 +127,29 @@ If you cannot go back, or the test touches prices, money, customers or data to b
 - Is there a defect I found and did not repair or report?
 - Does `ledger check` pass?
 - Did I record the ways that failed?
+
+## 8. The user's card
+`.wrong-once/rules.json` is the user's. They change it by hand, or with switches in `python <this skill's folder>/scripts/board.py`, which opens a page on this computer.
+
+| Level | What you do |
+|---|---|
+| hard | Never bend it. If it blocks the work, stop and ask |
+| flexible | Follow it. If you must bend it, say so and why |
+| trial | Follow it. It is being observed |
+
+When the user gives a standing instruction, propose it: `rules add --text "..." --instead "the way that works" --why "..."`. Say in one line that it is on the card. Add `--language it` when it is about the language of your answers, or `--tool "pattern"` when it forbids a tool: then a hook checks it. Only the user makes a rule hard, switches one off or approves one.
+
+When a rule keeps slipping, do not write it again in capitals. Run `rules study R1`: it compares the turns with and without each circumstance. Change that circumstance.
+
+Rules for other assistants: `rules export --to agents --write AGENTS.md` (also `claude`, `gemini`, `cursor`), or `--to chat` for a text to paste anywhere.
+
+## 9. The lab
+`lab` means `python <this skill's folder>/scripts/lab.py`.
+- `lab drill`: a fire drill on a copy. Every guard must ring for its own mistake and stay silent for the correct text. Run it after each change to a guard.
+- `lab import FILE --against FOLDER`: vaccines, guards from other people's mistakes. Each one is proven again on these texts. Start with `vaccines/web-texts.json` in the repository.
+- `lab export`: your guards for others. It holds real sentences: show the user what leaves.
+- `lab past PATH`: likely corrections in saved conversations. Ask before you read them.
+- `lab judge KIND`: a page for an agent that did not do the work. Use it when a mistake reaches the third day.
+- `night.py`: when the switch on the card is on, it searches the web for what is still unsolved. Its ideas wait on the card, switched off. In the morning, show them to the user.
 
 More: `references/examples.md` has worked cases.

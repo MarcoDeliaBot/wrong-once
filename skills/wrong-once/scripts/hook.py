@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ledger  # noqa: E402
+import rules  # noqa: E402
 
 LEDGER = Path(__file__).resolve().parent / "ledger.py"
 # A cheap first look at the start of the message. The agent decides whether it is a correction.
@@ -171,6 +172,86 @@ def unproven(data):
     return None
 
 
+def card(folder):
+    """The rules that are on. A card with a typing error must not switch the guards off."""
+    try:
+        return [r for r in rules.read(folder)["rules"] if r["on"]]
+    except SystemExit:
+        return []
+
+
+def around(entries, data):
+    """What surrounded this turn. Compared later, to see when a rule slips."""
+    things, asked, tool = set(), "", ""
+    for entry in entries[-400:]:
+        if entry.get("isCompactSummary"):
+            things.add("after the chat was summarised")
+        for part in parts(entry):
+            if entry["type"] == "user" and part.get("type") == "text" and not entry.get("isMeta") and not entry.get("isCompactSummary"):
+                asked, tool = part.get("text", ""), ""
+            elif part.get("type") == "tool_result":
+                body = part.get("content")
+                tool += " " + (body if isinstance(body, str) else " ".join(c.get("text", "") for c in body or [] if isinstance(c, dict)))
+                tool = tool[-20000:]
+    if tool.strip():
+        things.add("after using tools")
+        if rules.language(tool):
+            things.add(f"after reading tool output in '{rules.language(tool)}'")
+    if asked and len(asked.split()) <= 3:
+        things.add("after a very short message")
+    if sum(e["type"] == "assistant" for e in entries) > 60:
+        things.add("in a long chat")
+    return things, asked
+
+
+def language_slips(data, folder):
+    """Rules on the answer's language: note each occasion, and return what to say about the slips."""
+    mine = [r for r in card(folder) if r.get("check", {}).get("type") == "language"]
+    if not mine:
+        return []
+    entries = transcript(data) or []
+    said = NOT_TYPED.sub(" ", data.get("last_assistant_message") or this_turn(entries)[1])
+    spoken = rules.language(said)
+    if not spoken:
+        return []
+    things, asked = around(entries, data)
+    asks, session = [], str(data.get("session_id"))
+    for rule in mine:
+        if re.search(rf"(?i)\b(?:{rules.NAMES[spoken]})\b", asked) and spoken != rule["check"]["value"]:
+            continue  # the user asked for this language
+        kept = spoken == rule["check"]["value"]
+        rules.note(folder, rule, kept, things)
+        if not kept:
+            slipped = state(folder).get(session, {}).get("slipped", {})
+            remember(folder, session, slipped={**slipped, rule["id"]: 5})
+            if rule["level"] != "trial":
+                asks.append(f"Rule {rule['id']} was broken: {safe(rules.line(rule))} Your answer was in '{spoken}'. "
+                            "Send it again in the right language, without comments.")
+    return asks
+
+
+def tool_rule(data, folder):
+    """The first active rule that forbids this tool or command, strongest level first."""
+    name, command = str(data.get("tool_name", "")), str((data.get("tool_input") or {}).get("command", ""))
+    found = [r for r in card(folder) if r.get("check", {}).get("type") == "tool"
+             and (re.search(r["check"]["value"], name) or (command and re.search(r["check"]["value"], command[:20000])))]
+    return min(found, key=lambda r: list(rules.LEVELS).index(r["level"]), default=None)
+
+
+def touches_card(data, command):
+    """The agent changes the user's card: weakening a rule needs the user."""
+    place = re.sub(r"[\\/]+", "/", str((data.get("tool_input") or {}).get("file_path", "")))
+    if place.endswith(ledger.FOLDER + "/rules.json"):
+        return "edit the rules card directly"
+    if re.search(r"""rules\.py["']?\s+(?:off|level|approve|import)\b""", command):
+        return "change a rule on the card"
+    if re.search(r"""rules\.py["']?\s+add\b[^\n]*--(?:by[= ]+["']?user|level[= ]+["']?hard)""", command):
+        return "add a rule in the user's name"
+    if "rules.json" in command and re.search(r">|\b(?:sed|tee|rm|mv|cp|del|move|copy|Set-Content|Remove-Item|Out-File)\b", command):
+        return "change the rules card from the command line"
+    return None
+
+
 def on_session(data, folder):
     events = ledger.load(folder)
     kinds = sorted(ledger.kinds_of(events), key=lambda k: -len(ledger.days_of(events, k)))
@@ -182,7 +263,10 @@ def on_session(data, folder):
               for k in kinds if ledger.is_open(events, k)]
     lines += [f"Known mistake '{k}' ({len(ledger.days_of(events, k))} day(s)). Current rule: {safe(ledger.current(events, k))}"
               for k in kinds[:8]]
-    out("SessionStart", additionalContext="\n".join(lines)[:6000])
+    pinned = rules.as_text(card(folder), lambda text: safe(text, 600))
+    if pinned:
+        lines[1:1] = ["THE USER'S RULES (from the card in rules.json):", pinned, ""]
+    out("SessionStart", additionalContext="\n".join(lines)[:8000])
 
 
 def is_correction(data):
@@ -194,12 +278,19 @@ def is_correction(data):
 
 
 def on_prompt(data, folder):
+    session, notes = str(data.get("session_id")), []
+    slipped = {k: n for k, n in state(folder).get(session, {}).get("slipped", {}).items() if n > 0}
+    if slipped:  # a rule that slipped is repeated for a few messages, then left alone
+        notes += [f"Reminder, this rule slipped a moment ago: {safe(rules.line(r))}" for r in card(folder) if r["id"] in slipped]
+        remember(folder, session, slipped={k: n - 1 for k, n in slipped.items()})
     if is_correction(data):
         remember(folder, str(data.get("session_id")), since=len(ledger.load(folder)))
-        out("UserPromptSubmit", additionalContext=(
+        notes.append(
             "This message may be a correction of earlier work. In the wrong-once skill, a correction means: open "
             "sources not used before, starting with what the user sees; then record the mistake with ledger.py. "
-            "If it is not a correction, 'ledger.py dismiss --why ...' closes this note."))
+            "If it is not a correction, 'ledger.py dismiss --why ...' closes this note.")
+    if notes:
+        out("UserPromptSubmit", additionalContext="\n".join(notes))
 
 
 def settle(folder, session):
@@ -222,6 +313,7 @@ def settle(folder, session):
 def on_stop(data, folder):
     session = str(data.get("session_id"))
     settle(folder, session)
+    broken = [] if data.get("stop_hook_active") else language_slips(data, folder)
     since = state(folder).get(session, {}).get("since")
     if since is not None:
         remember(folder, session, since=None)
@@ -235,6 +327,7 @@ def on_stop(data, folder):
     if reason:
         asks.append(f"Your answer says that it works, but {reason}. Check the real result now, or say plainly what is "
                     "not verified.")
+    asks += broken
     if asks:
         print(json.dumps({"decision": "block", "reason": " ".join(asks) + " This note appears once."}))
 
@@ -269,6 +362,21 @@ def on_tool(data, folder):
         out("PreToolUse", permissionDecision="ask", permissionDecisionReason=(
             f"Wrong Once: the agent wants to {asked}. This guard was made to stop a mistake that already happened."))
         return
+    change = touches_card(data, command)
+    if change:
+        out("PreToolUse", permissionDecision="ask", permissionDecisionReason=(
+            f"Wrong Once: the agent wants to {change}. The card belongs to you."))
+        return
+    rule = tool_rule(data, folder)
+    if rule:
+        rules.note(folder, rule, False, set())
+        said = f"Rule {rule['id']}: {safe(rules.line(rule))}"
+        if rule["level"] == "hard":
+            out("PreToolUse", permissionDecision="deny", permissionDecisionReason=said)
+            return
+        if rule["level"] == "flexible":
+            out("PreToolUse", permissionDecision="ask", permissionDecisionReason=said)
+            return
     if OWN_COMMAND.match(command):
         return  # recording a mistake quotes the mistake
     # Text being removed by an edit is not text being written.
@@ -295,8 +403,10 @@ def on_tool(data, folder):
     remember(folder, session, seen=seen[-200:], watch=watch[-50:])
     for g in hits:
         ledger.save({"type": "fired", "id": g["id"]}, folder)
-    dates = {k: ledger.days_of(events, k)[-1] for k in {g["kind"] for g in hits}}
-    said = "; ".join(f"{g['id']} {g['kind']} (last on {dates[g['kind']]}): {safe(g['say'])}" for g in hits[:5])
+    # A vaccine guards against a mistake that never happened here, so it has no date.
+    days = {k: ledger.days_of(events, k) for k in {g["kind"] for g in hits}}
+    said = "; ".join(f"{g['id']} {g['kind']} ({'last on ' + days[g['kind']][-1] if days[g['kind']] else 'learned from others'}): "
+                     f"{safe(g['say'])}" for g in hits[:5])
     actions = {g["action"] for g in hits}
     if "block" in actions:
         out("PreToolUse", permissionDecision="deny", permissionDecisionReason=(

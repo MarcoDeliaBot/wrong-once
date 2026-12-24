@@ -212,6 +212,14 @@ def texts_in(names):
                 yield file, file.read_text(encoding="utf-8", errors="replace")
 
 
+def clear(text):
+    """Goldfish test: a rule must make sense to someone who never saw the chat."""
+    import rules
+    reason = rules.goldfish(text)
+    if reason:
+        stop(reason)
+
+
 def cmd_init(_):
     folder = home() if os.environ.get("WRONG_ONCE_HOME") else Path.cwd() / FOLDER
     folder.mkdir(parents=True, exist_ok=True)
@@ -232,6 +240,7 @@ def cmd_mistake(a):
     kind, known = merged(events, slug(a.kind)), kinds_of(events)
     if not kind:
         stop("--kind is empty.")
+    clear(a.rule)
     if not a.cause.strip():
         stop("--cause is empty. Why did it happen? If you do not know yet, write what you still have to find out.")
     if kind not in known:
@@ -251,6 +260,12 @@ def cmd_mistake(a):
     if not is_open(events, kind):
         print("DO: repair it and keep to the rule. If a text pattern can catch it, add a guard."
               if len(days) == 1 else "Already handled for the latest day: the new method is recorded.")
+    else:
+        bets = [m["expect"] for m in of(events, "method", kind) if m.get("expect")]
+        if bets:
+            print(f"BET LOST: you expected '{bets[-1]}'")
+    if not is_open(events, kind):
+        pass
     elif len(days) == 2:
         print("DO: the rule did not hold. Change the method, then record it with 'method'.")
     else:
@@ -265,16 +280,18 @@ def cmd_method(a):
     old = {norm(e["rule"]) for e in of(events, "mistake", kind)} | {norm(e["change"]) for e in methods}
     if norm(a.change) in old:
         stop("this is the rule or method that already failed. Change it.")
+    clear(a.change)
     if methods and not a.old_method:
         stop("a method already existed. Find out why it did not stop the mistake: "
              "--old-method too-narrow | not-run | wrong-cause")
-    event = {"type": "method", "kind": kind, "by": a.by, "change": a.change}
+    event = {"type": "method", "kind": kind, "by": a.by, "change": a.change, "expect": a.expect}
     if a.old_method:
         event["old_method"] = a.old_method
     if a.retire_when:
         event["retire_when"] = a.retire_when
     save(event)
-    print(f"{kind}: new method recorded ({a.by}). Test it on the case that failed.")
+    print(f"{kind}: new method recorded ({a.by}). Test it on the case that failed.\n"
+          f"Your bet: {a.expect} If the mistake comes back, the bet is lost and the method goes.")
 
 
 def cmd_guard(a):
@@ -399,6 +416,12 @@ def cmd_scan(a):
     print(f"Clean: {len(a.files)} input(s), {len(guards)} guard(s).")
 
 
+def known_good(events, problem):
+    """The latest way that worked for this problem."""
+    good = [e for e in of(events, "tried") if e["result"] == "worked" and norm(e["problem"]) == norm(problem)]
+    return f"What worked before ({good[-1]['at'][:10]}): {good[-1]['way']}" if good else ""
+
+
 def cmd_tried(a):
     if a.where == "live" and not (a.reason and a.undo):
         stop("a live test is a choice: give --reason (why a copy is not enough) and --undo (how to go back).")
@@ -407,12 +430,14 @@ def cmd_tried(a):
             if (e["result"] == "failed" and norm(e["problem"]) == norm(a.problem)
                     and norm(e["way"]) == norm(a.way)):
                 stop(f"this way already failed ({e['at'][:10]}): {e['why']}. "
-                     "Try another way, or say what is different with --changed.")
+                     f"{known_good(load(), a.problem) or 'Try another way'}, or say what is different with --changed.")
     event = {"type": "tried", "problem": a.problem, "way": a.way, "result": a.result,
              "why": a.why, "where": a.where}
     event.update({k: getattr(a, k) for k in ("reason", "undo", "changed") if getattr(a, k)})
     save(event)
     print("Recorded.")
+    if a.result == "failed" and known_good(load(), a.problem):
+        print(known_good(load(), a.problem))
 
 
 def cmd_dismiss(a):
@@ -477,6 +502,9 @@ def cmd_report(_):
         days, result = days_of(events, kind), verdict(events, kind, today)
         results.append(result)
         text = current(events, kind).replace("|", "/").replace("\n", " ")
+        judged = of(events, "judged", kind)
+        if judged:
+            result += f"; outside judge: {'agrees' if judged[-1]['agrees'] == 'yes' else 'DISAGREES'}"
         print(f"| {kind} | {len(days)} | {days[-1]} | {text} | {'OPEN' if is_open(events, kind) else result} |")
     guards = guards_of(events)
     if guards:
@@ -519,7 +547,7 @@ def main(argv=None):
     c = add("mistake", cmd_mistake, "record a mistake and count its days (--day only for a past day you can prove)",
         ("kind", "what", "cause", "rule"), ("day",))
     c.add_argument("--not-same-as", nargs="+", metavar="KIND")
-    c = add("method", cmd_method, "record the new method for a mistake", ("kind", "change"), ("retire-when",))
+    c = add("method", cmd_method, "record the new method for a mistake", ("kind", "change", "expect"), ("retire-when",))
     c.add_argument("--by", required=True, choices=["design", "check", "script", "template", "source", "process"])
     c.add_argument("--old-method", choices=["too-narrow", "not-run", "wrong-cause"])
     c = add("guard", cmd_guard, "add a text guard, proven on the original mistake (@file reads a file)",

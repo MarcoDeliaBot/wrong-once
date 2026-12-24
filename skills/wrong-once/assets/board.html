@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rules card</title>
+<style>
+:root{color-scheme:light;--ink:#1d1d1f;--soft:#5b5b60;--line:#d9d9de;--field:#f5f5f7;--blue:#0066cc;--red:#b3261e;--green:#1f8a3b}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 -apple-system,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1120px;margin:auto;padding:0 max(20px,4vw)}h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(34px,5.4vw,52px);line-height:1.06;letter-spacing:-.022em}h2{font-size:clamp(24px,3.2vw,32px);letter-spacing:-.016em;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.b{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #c7c7cc;background:#fff;cursor:pointer}.b.go{background:var(--blue);border-color:var(--blue);color:#fff}.b.t{border:0;background:none;color:var(--blue);padding:0 8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header{padding-block:clamp(32px,5vw,64px) 28px}header p{font-size:20px;color:var(--soft);max-width:58ch;margin-top:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#msg{min-height:26px;margin-top:14px;color:var(--soft);font-size:16px}#msg.bad{color:var(--red)}
+section{padding-block:26px}section>.w>p{color:var(--soft);margin-top:6px;max-width:62ch}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;margin-top:18px}
+article{background:var(--field);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}article.off{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}article.off .x{opacity:.55}
+.top{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}.top h3{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.sw{flex:none;width:58px;height:34px;border-radius:17px;border:0;background:#b8b8be;position:relative;cursor:pointer;transition:background .15s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .15s}.sw[aria-checked=true]{background:var(--green)}.sw[aria-checked=true]::after{transform:translateX(24px)}
+dl{font-size:16px;display:grid;gap:6px}dt{font-weight:650;display:inline}dd{display:inline}dl div{overflow-wrap:anywhere}.m{font-size:15px;color:var(--soft);margin-top:auto}.bar{height:8px;border-radius:4px;background:#d9d9de;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--green)}
+.f{display:grid;gap:12px}.f label{display:grid;gap:4px;font-size:15px;font-weight:600}.f input,.f select,.f textarea,.nf input{width:100%;min-height:44px;padding:9px 12px;border:1px solid #86868b;border-radius:10px;background:#fff;font-weight:400;font-size:16px}
+.night{background:#eaf3fc;padding-block:clamp(28px,4vw,48px)}.night .top p{color:var(--soft)}.nf{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.nf label{font-size:15px;display:grid;gap:4px}.nf input{width:130px;color:var(--ink)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);border-radius:14px;padding:18px;font:15px/1.5 ui-monospace,Consolas,monospace;margin:16px 0 0;max-height:420px;overflow:auto}
+</style></head><body>
+<header class="w"><h1 data-t="title"></h1><p data-t="lead"></p><div class="row" style="margin-top:22px"><button class="b go" id="add" data-t="add"></button><button class="b" id="undo" data-t="undo" disabled></button></div><p id="msg" role="status" aria-live="polite"></p></header>
+<main id="main"></main>
+<section class="night"><div class="w"><div class="top"><div><h2 data-t="night"></h2><p data-t="nightText" style="margin-top:8px;max-width:60ch"></p></div><button class="sw" id="nsw" role="switch" aria-checked="false"></button></div><div class="nf" id="nf"></div></div></section>
+<section><div class="w"><h2 data-t="take"></h2><p data-t="takeText"></p><div class="row" style="margin-top:16px" id="to"></div><pre id="out" tabindex="0" hidden></pre><div class="row" style="margin-top:12px"><button class="b go" id="copy" data-t="copy" hidden></button></div></div></section>
+<script>
+/*TEXTS*/
+const T={title:"Your rules",lead:"Pin them, change them by hand, switch them on and off. The agent reads this card at the start of each session.",add:"Add a rule",undo:"Undo",
+hard:"Never bend",hardText:"The agent is stopped when a check finds them broken.",flexible:"Flexible",flexibleText:"The agent follows them. If it must bend one, it says so and why.",trial:"On trial",trialText:"Observed until they prove themselves. Ideas from the agent, from others or from the night arrive here, switched off.",
+instead:"Do this instead",why:"Why",except:"Except",until:"Until",text:"The rule",level:"How strict",check:"Automatic check",none:"None: the agent has to remember it",language:"Answers in this language",tool:"Forbid a tool or command (pattern)",value:"Language code or pattern",
+edit:"Edit",save:"Save",cancel:"Cancel",remove:"Remove",approve:"Approve",by:{user:"yours",agent:"proposed by the agent",night:"found at night",import:"from someone else"},
+kept:(k,n)=>`Kept ${k} of ${n} times`,slip:(r)=>`Slips more ${r.thing}: ${r.slips_with} of ${r.with}, otherwise ${r.slips_without} of ${r.without}`,noCheck:"No alarm: it rests on the agent",noData:"Checked, no occasions yet",empty:"Nothing here yet.",
+night:"Look for solutions at night",nightText:"When a mistake is still unsolved, an AI you already have searches the web and leaves ideas here for the morning. It changes nothing by itself.",nightNote:"",from:"From",to:"To",questions:"Questions a night",minutes:"Minutes at most",
+take:"Take them to another AI",takeText:"The same rules, ready for other assistants. Only the ones that are on.",targets:{chat:"Any chat",claude:"CLAUDE.md",agents:"AGENTS.md",gemini:"GEMINI.md"},copy:"Copy",copied:"Copied.",saved:"Saved.",failed:"Not saved: ",loading:"Reading the card…",
+opening:"These are my standing rules. Follow them for this whole conversation. If two of them conflict, ask me.",closing:"Before each answer, check it against the first group. If you break a rule, say which one."};
+/*END TEXTS*/
+/*STORE: load() gives {rev,night,rules,study}; save(card) gives the saved card back*/
+const store={async load(){return ok(await fetch("card"))},async save(c){return ok(await fetch("card",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(c)}))}};
+async function ok(r){const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
+/*END STORE*/
+{
+const $=i=>document.getElementById(i),LEVELS=["hard","flexible","trial"],KEYS=["instead","why","except","until"];let card=null,editing=null,before=null,busy=false,target="chat";
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k==="on"?Object.entries(v).forEach(([n,f])=>e.addEventListener(n,f)):k in e&&k!=="list"?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(x=>x!=null));return e};
+const say=(t,bad)=>{$("msg").textContent=t;$("msg").className=bad?"bad":""};
+for(const e of document.querySelectorAll("[data-t]"))e.textContent=T[e.dataset.t];
+const copy=o=>JSON.parse(JSON.stringify(o));
+async function change(edit){if(busy||!card)return;busy=true;const old=copy(card),next=copy(card);edit(next);try{card=await store.save({rev:next.rev,night:next.night,rules:next.rules});before={rules:old.rules,night:old.night};editing=null;say(T.saved)}catch(e){say(T.failed+e.message,true);try{card=await store.load()}catch{}}busy=false;draw()}
+const find=(c,id)=>c.rules.find(r=>r.id===id),sw=(on,name,fn)=>el("button",{className:"sw",role:"switch","aria-checked":String(on),"aria-label":name,on:{click:fn}});
+function form(r){const f={},field=(k,node)=>(f[k]=node,node.id="f-"+k,el("label",{},T[k]||k,node)),opt=(v,t,s)=>el("option",{value:v,textContent:t,selected:s});const c=r.check||{type:"",value:""};
+const box=el("article",{className:"f"},field("text",el("textarea",{rows:3,maxLength:500,value:r.text})),field("level",el("select",{},...LEVELS.map(l=>opt(l,T[l],l===r.level)))),...KEYS.map(k=>field(k,el("input",{maxLength:500,value:r[k]||""}))),field("check",el("select",{},opt("",T.none,!c.type),opt("language",T.language,c.type==="language"),opt("tool",T.tool,c.type==="tool"))),field("value",el("input",{maxLength:300,value:c.value})),
+el("div",{className:"row"},el("button",{className:"b go",textContent:T.save,on:{click:()=>change(n=>{let x=find(n,r.id);if(!x){x={id:"R"+(Math.max(0,...n.rules.map(q=>+q.id.slice(1)))+1),on:true};n.rules.push(x)}x.text=f.text.value.trim();x.level=f.level.value;x.by="user";for(const k of KEYS)f[k].value.trim()?x[k]=f[k].value.trim():delete x[k];f.check.value?x.check={type:f.check.value,value:f.value.value.trim()}:delete x.check})}}),el("button",{className:"b",textContent:T.cancel,on:{click:()=>{editing=null;draw()}}}),r.id!=="new"&&el("button",{className:"b t",textContent:T.remove,on:{click:()=>change(n=>{n.rules=n.rules.filter(q=>q.id!==r.id)})}})||null));return box}
+function show(r){if(editing===r.id)return form(r);const s=(card.study||{})[r.id],worst=s&&s.rows.find(x=>x.enough&&x.slips_with/x.with>x.slips_without/x.without);
+return el("article",{className:r.on?"":"off"},el("div",{className:"top"},el("h3",{className:"x",textContent:r.text}),sw(r.on,r.text,()=>change(n=>{const x=find(n,r.id);x.on=!x.on}))),
+el("dl",{className:"x"},...KEYS.filter(k=>r[k]).map(k=>el("div",{},el("dt",{textContent:T[k]+": "}),el("dd",{textContent:r[k]})))),
+el("div",{className:"m"},s&&s.times?T.kept(s.times-s.slips,s.times):r.check?T.noData:T.noCheck,s&&s.times?el("div",{className:"bar"},el("i",{style:`width:${100*(s.times-s.slips)/s.times}%`})):null,worst?el("div",{textContent:T.slip(worst)}):null),
+el("div",{className:"row"},el("button",{className:"b",textContent:T.edit,on:{click:()=>{editing=r.id;draw();$("f-text").focus()}}}),r.by!=="user"?el("button",{className:"b go",textContent:T.approve,on:{click:()=>change(n=>{const x=find(n,r.id);x.by="user";x.on=true})}}):null,el("span",{className:"m",style:"margin:0",textContent:r.id+" · "+T.by[r.by]})))}
+const lineOf=r=>[r.text.trim().replace(/\.$/,"")+".",...["instead","except","why","until"].filter(k=>r[k]).map(k=>`${T[k]}: ${r[k].trim().replace(/\.$/,"")}.`)].join(" ");
+function exported(){const b=LEVELS.map(l=>[l,card.rules.filter(r=>r.on&&r.level===l)]).filter(x=>x[1].length).map(([l,q])=>`${T[l]}:\n`+q.map(r=>`- [${r.id}] ${lineOf(r)}`).join("\n")).join("\n\n");return target==="chat"?`${T.opening}\n\n${b}\n\n${T.closing}`:`## ${T.title}\n\n${b}`}
+function draw(){if(!card)return;const m=$("main");m.replaceChildren(...LEVELS.map(l=>{const q=card.rules.filter(r=>r.level===l);return el("section",{},el("div",{className:"w"},el("h2",{textContent:T[l]}),el("p",{textContent:T[l+"Text"]}),el("div",{className:"g"},editing==="new"&&l==="flexible"?form({id:"new",text:"",level:"flexible"}):null,...q.map(show)),q.length||editing==="new"&&l==="flexible"?null:el("p",{textContent:T.empty})))}));
+$("undo").disabled=!before;$("nsw").setAttribute("aria-checked",String(card.night.on));$("nsw").setAttribute("aria-label",T.night);
+$("nf").replaceChildren(...["from","to","questions","minutes"].map(k=>el("label",{},T[k],el("input",{id:"n-"+k,type:k==="from"||k==="to"?"time":"number",min:1,max:k==="questions"?10:120,value:card.night[k],on:{change:e=>change(n=>{n.night[k]=k==="from"||k==="to"?e.target.value:+e.target.value})}}))),T.nightNote?el("p",{style:"flex-basis:100%;color:var(--soft);font-size:16px",textContent:T.nightNote}):"");
+$("to").replaceChildren(...Object.entries(T.targets).map(([k,v])=>el("button",{className:"b"+(k===target?" go":""),"aria-pressed":String(k===target),textContent:v,on:{click:()=>{target=k;draw()}}})));$("out").hidden=$("copy").hidden=false;$("out").textContent=exported()}
+$("add").onclick=()=>{editing="new";draw();$("f-text").focus()};$("undo").onclick=()=>{const b=before;change(n=>{n.rules=b.rules;n.night=b.night}).then(()=>{before=null;draw()})};
+$("nsw").onclick=()=>change(n=>{n.night.on=!n.night.on});
+$("copy").onclick=()=>navigator.clipboard.writeText($("out").textContent).then(()=>say(T.copied),()=>{const s=getSelection();s.selectAllChildren($("out"))});
+say(T.loading);store.load().then(c=>{card=c;say("");draw()},e=>say(e.message,true));
+}
+</script></body></html>
