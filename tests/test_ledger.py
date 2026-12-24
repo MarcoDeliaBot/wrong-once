@@ -221,8 +221,13 @@ class Hooks(Base):
         self.guard(action="block")
         self.assertEqual(self.hook("tool", tool_input={"command": "echo O''Brien"})
                          ["hookSpecificOutput"]["permissionDecision"], "deny")
-        self.assertIsNone(self.hook("tool", tool_input={"command": "python x/ledger.py mistake --what \"O''Brien\""}))
-        self.assertIsNotNone(self.hook("tool", tool_input={"command": "python ledger.py check; echo O''Brien"}))
+        for own in ("python x/ledger.py mistake", 'cd "C:/my work" && python "C:/a b/ledger.py" mistake',
+                    "/usr/bin/python3 ledger.py mistake"):
+            self.assertIsNone(self.hook("tool", tool_input={"command": own + " --what \"O''Brien\""}), own)
+        for other in ("python ledger.py check; echo O''Brien", "python ledger.py check && echo O''Brien",
+                      "cd x && echo O''Brien # python ledger.py x", "python evil.py ledger.py O''Brien",
+                      "cd $(echo O''Brien) && python ledger.py check"):
+            self.assertIsNotNone(self.hook("tool", tool_input={"command": other}), other)
 
 
 class Package(unittest.TestCase):

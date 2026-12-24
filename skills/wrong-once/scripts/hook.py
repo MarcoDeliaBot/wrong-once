@@ -27,6 +27,10 @@ CORRECTION = re.compile(r"""(?ix)
   | \b(?:tu\ te\ trompes|c['’]est\ faux|es-tu\ s[uû]r|v[eé]rifie\ encore|m[eê]me\ erreur|voc[eê]\ errou|est[aá]\ errado|tem\ certeza)\b
 """)
 
+# One call to the ledger, with at most a "cd" before it, and nothing chained after it.
+OWN_COMMAND = re.compile(r"""\s*(?:cd\s+(?:"[^"$`]*"|'[^']*'|[^\s;&|`$"']+)\s*&&\s*)?"?(?:[^\s"';&|`$]*[/\\])?"""
+                         r"""(?:python[\d.]*|py)(?:\.exe)?"?\s+(?:"[^"$`]*ledger\.py"|[^\s;&|`$"']*ledger\.py)\s[^;&|`$\n]*$""")
+
 
 def out(event, **fields):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": event, **fields}}))
@@ -94,7 +98,7 @@ def on_tool(data, folder):
     given = data.get("tool_input") or {}
     # Text being removed by an edit is not text being written.
     text = "\n".join(strings({k: v for k, v in given.items() if k not in ("old_string", "description")}))
-    if re.match(r"\s*\S*(?:python[\d.]*|py)(?:\.exe)?[\"']?\s+[^;&|`$\n]*ledger\.py[\"']?\s[^;&|`$\n]*$", str(given.get("command", ""))):
+    if OWN_COMMAND.match(str(given.get("command", ""))):
         return  # recording a mistake quotes the mistake
     hits = [g for g in ledger.guards_of(ledger.load(folder)) if ledger.matches(g, text)]
     if not hits:
