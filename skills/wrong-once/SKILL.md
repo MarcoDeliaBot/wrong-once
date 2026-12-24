@@ -56,7 +56,7 @@ The same check gives the same answer, so change the check.
 After two attempts with the same result, the method is wrong. Do not make a third identical attempt.
 
 ## 5. Record it
-**The mistake.** Name the kind by its cause, not by where it happened. Reuse an existing kind when the cause is the same.
+**First, the mistake.** Methods and guards belong to a recorded mistake. Name the kind by its cause, not by where it happened. Reuse an existing kind when the cause is the same.
 
     ledger mistake --kind reported-without-looking --what "Said nothing was published; three posts were live" --rule "Open the site first"
 

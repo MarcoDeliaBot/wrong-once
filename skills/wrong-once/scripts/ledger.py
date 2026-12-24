@@ -126,7 +126,8 @@ def matches(guard, text):
 def known_kind(events, text):
     kind = slug(text)
     if kind not in kinds_of(events):
-        stop(f"unknown kind '{kind}'. Known: {', '.join(kinds_of(events)) or 'none'}")
+        stop(f"no mistake of kind '{kind}' is recorded yet. Record it first with 'mistake', then repeat this "
+             f"command. Known kinds: {', '.join(kinds_of(events)) or 'none'}")
     return kind
 
 

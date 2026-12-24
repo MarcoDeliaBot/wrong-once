@@ -129,6 +129,7 @@ class Ledger(Base):
         self.assertEqual(self.file.read_text(), "")
 
     def test_guard_must_be_proven(self):
+        self.assertIn("Record it first", self.guard(code=2))
         self.mistake()
         self.assertIn("does not catch", self.guard(bad="O'Brien", code=2))
         self.assertIn("also catches", self.guard(pattern="Brien", code=2))
