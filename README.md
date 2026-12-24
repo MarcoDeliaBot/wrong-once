@@ -36,9 +36,9 @@ The ledger holds descriptions of your work. Decide whether to commit it or to ad
     python skills/twice-shy/scripts/ledger.py mistake --kind wrong-time --what "Estimated the time" --rule "Be careful"
     python skills/twice-shy/scripts/ledger.py report
 
-## How it differs
+## Related work
 
-Other skills already log lessons, and some count repeats. [self-improvement](https://github.com/pskoett/pskoett-ai-skills) promotes recurring patterns into the agent's instructions, and [task-observer](https://github.com/rebelytics/one-skill-to-rule-them-all) improves your whole skill library. Twice Shy is narrower: one ledger, one count, and a required change of method when a rule did not hold.
+The central idea is not new. [task-observer](https://github.com/rebelytics/one-skill-to-rule-them-all) already asks for a structural barrier from a rule's second failure onward, and [self-improvement](https://github.com/pskoett/pskoett-ai-skills) prefers code and checks to more prose. [ThumbGate](https://github.com/IgorGanapolsky/ThumbGate) and [make-no-mistakes-twice](https://github.com/kartikayverma56/make-no-mistakes-twice) act through hooks at the moment of the mistake, and [AgentRecall-X](https://github.com/Goldentrii/AgentRecall-X) records whether a correction was followed. Twice Shy combines a script-kept count by day, a record of failed ways, and a routine for checking results against what the user sees.
 
 ## Tests
 
