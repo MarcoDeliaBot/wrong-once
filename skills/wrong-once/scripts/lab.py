@@ -3,6 +3,7 @@
 
   export   put proven guards in a file for others        import  prove them again here, then switch them on
   drill    set off every guard and rule with a fake case past    find corrections in saved conversations
+  idle     guards that never fired: are they still needed?
   judge    a page about one mistake for an agent that did not make it
 Standard library only, no network.
 """
@@ -211,6 +212,19 @@ def cmd_past(a):
           "only real mistakes with 'ledger.py mistake --day'.")
 
 
+def cmd_idle(a):
+    """Every rule costs attention. A helper that was needed once may be dead weight now."""
+    events, today = ledger.load(), dt.datetime.now(dt.timezone.utc)
+    quiet = [(g, (today - dt.datetime.fromisoformat(g["at"])).days) for g in ledger.guards_of(events) if not ledger.tally(events, g["id"])["fired"]]
+    quiet = sorted((x for x in quiet if x[1] >= a.days), key=lambda x: -x[1])
+    for g, age in quiet:
+        print(f"  {g['id']} {g['kind']} ({g['action']}): {age} days, never fired")
+    if not quiet:
+        return print(f"No guard has been silent for {a.days} days or more.")
+    print("Silence can mean that the mistake is gone, or that the guard is dead: run 'lab.py drill' first. Then switch off ONE and "
+          "watch for two weeks. If you switch off several, you will not know which one was holding. Keep the ones for mistakes that are hard to undo.")
+
+
 def cmd_judge(a):
     events = ledger.load()
     kind = ledger.known_kind(events, a.kind)
@@ -253,6 +267,9 @@ def main(argv=None):
     c.add_argument("--limit", type=int, default=40)
     c.add_argument("--chars", type=int, default=160)
     c.set_defaults(run=cmd_past)
+    c = sub.add_parser("idle", help="guards that never fired")
+    c.add_argument("--days", type=int, default=30)
+    c.set_defaults(run=cmd_idle)
     c = sub.add_parser("judge", help="let someone else judge a mistake")
     c.add_argument("kind")
     c.add_argument("--by")

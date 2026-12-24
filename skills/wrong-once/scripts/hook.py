@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import done  # noqa: E402
 import ledger  # noqa: E402
 import rules  # noqa: E402
 
@@ -154,7 +155,7 @@ def claims(text, pattern):
                for m in re.finditer(pattern, text, re.IGNORECASE))
 
 
-def unproven(data):
+def unproven(data, folder):
     """Why a claim in the last message has no proof behind it, or None."""
     entries = transcript(data)
     if not entries:
@@ -163,6 +164,10 @@ def unproven(data):
     said = data.get("last_assistant_message") or said
     if OPENLY.search(said):
         return None
+    left = done.missing(folder)
+    if left and claims(said, WORKS + "|" + FIXED):
+        return ("what you agreed as done is not proven: " + "; ".join(f"{n}. {safe(p['that'], 120)} ({why})" for n, p, why in left[:4])
+                + f". Run '{Path(done.__file__).resolve()} run'")
     checks = [failed for name, given, failed in steps
               if name in ("Bash", "PowerShell") and CHECK.search(str(given.get("command", "")))]
     if checks and checks[-1] and claims(said, WORKS + "|" + FIXED):
@@ -263,6 +268,10 @@ def on_session(data, folder):
               for k in kinds if ledger.is_open(events, k)]
     lines += [f"Known mistake '{k}' ({len(ledger.days_of(events, k))} day(s)). Current rule: {safe(ledger.current(events, k))}"
               for k in kinds[:8]]
+    agreed = done.read(folder)
+    if agreed:
+        left = done.missing(folder)
+        lines.append(f"STILL OPEN: '{safe(agreed['task'])}', {len(left)} of {len(agreed['points'])} point(s) not proven. See done.py status.")
     pinned = rules.as_text(card(folder), lambda text: safe(text, 600))
     if pinned:
         lines[1:1] = ["THE USER'S RULES (from the card in rules.json):", pinned, ""]
@@ -323,10 +332,10 @@ def on_stop(data, folder):
     if since is not None and not any(e["type"] in ("mistake", "tried", "dismiss") for e in ledger.load(folder)[since:]):
         asks.append("The user's message looked like a correction and the Wrong Once ledger has no entry for it. Record it "
                     f"with '{LEDGER} mistake', or run '{LEDGER} dismiss --why ...' if it was not one.")
-    reason = unproven(data)
+    reason = unproven(data, folder)
     if reason:
         asks.append(f"Your answer says that it works, but {reason}. Check the real result now, or say plainly what is "
-                    "not verified.")
+                    "not verified. Repair only what fails: leave the rest as it is.")
     asks += broken
     if asks:
         print(json.dumps({"decision": "block", "reason": " ".join(asks) + " This note appears once."}))
@@ -362,6 +371,8 @@ def on_tool(data, folder):
         out("PreToolUse", permissionDecision="ask", permissionDecisionReason=(
             f"Wrong Once: the agent wants to {asked}. This guard was made to stop a mistake that already happened."))
         return
+    if data.get("tool_name") in EDITS and ledger.FOLDER not in str(given.get("file_path", "")) and done.read(folder):
+        (folder / "edited").touch()  # what was proven before this change is not proven any more
     change = touches_card(data, command)
     if change:
         out("PreToolUse", permissionDecision="ask", permissionDecisionReason=(

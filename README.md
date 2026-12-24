@@ -54,6 +54,37 @@ $ python lab.py import vaccines/web-texts.json --against site/
 
 Switch on "Look for solutions at night" on the card and schedule `python night.py` once an hour, with cron or the Windows Task Scheduler. Inside your hours, once a night, it takes what is still unsolved, asks the `claude` command you already use to search the web, and leaves notes and ideas for the morning. It gets web search and nothing else: no files, no commands. It uses your plan's allowance, stops at the first refusal, and cannot know how much allowance is left. The description of the problem goes to that AI and into web searches.
 
+## Look at the official tools first
+
+Anthropic ships tools that cover part of this. If one of them is enough for you, use it.
+
+| Official | What it does well | What this adds |
+|---|---|---|
+| [`/goal`](https://code.claude.com/docs/en/goal) | Keeps the agent working until a condition holds | Its judge reads the chat and runs nothing. `done.py goal` writes the condition so that the proof is the output of real checks |
+| [hookify](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/hookify) | Rules in Markdown files that warn or block, switched on and off, drawn from the conversation | Proof on the original mistake and on your existing texts, a count of returning mistakes, a question between warning and blocking, false alarms counted |
+| Auto memory and [claude-md-management](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management) | Remember preferences and lessons | Checks: a remembered rule can still be ignored |
+| [ralph-loop](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop) | Repeats the same task until the agent says it is complete | Stops after three failures and questions the plan |
+
+Compared on 24 December 2026, from their documentation and files. We did not run them.
+
+## Agree on "done" first
+
+```
+$ python done.py start --task "Price page"
+$ python done.py add --that "The page shows the new price" --check "python check_price.py"
+$ python done.py run
+RED 1. The page shows the new price
+  evidence: exit 1; no price on the page
+  scope: repair only this. What is green stays as it is.
+```
+
+- A check must be able to fail. "Looks good" and "no errors" are refused as evidence, here and in the ledger.
+- A later change makes every green point uncertain again. If the agent then says "it works", the hook stops it once.
+- Three reds in a row, or three failed ways for one problem: the tool says to stop and question the plan.
+- A success can leave a rule: `ledger.py tried ... --result worked --so "..."`. It waits on the card, switched off.
+- `--undo hard` on a guard refuses a mere warning. What is hard to undo needs a question or a closed door, however sure the agent is.
+- `lab.py idle` lists guards that never fired, so that the pile does not only grow.
+
 ## Guards that proved themselves
 
 A guard is a text pattern with a reason. It is accepted only if it catches the text that caused the mistake **and** leaves the correct text alone. Add `--against site/` to replay it on the texts you already have: if it fires on correct ones, it is refused.
@@ -111,7 +142,7 @@ The ledger is one plain file, `.wrong-once/ledger.jsonl`. It holds descriptions 
 
 One trial with a real model so far (version 0.2, 24 December 2026): Claude Code with a local Qwen 3.8 model on Windows. After "No, that's wrong", the agent opened the skill unprompted, recorded the mistake, added a proven guard, repaired the page and scanned it. A new session then knew the mistake, and the guard fired when a page repeated it. The page was still written, because the guard only warned and the request said to copy the name exactly. We stopped the slow local model before it finished that session. One trial shows that the parts work together. It does not show that mistakes become rarer.
 
-Version 0.4 ran end to end in Claude Code 2.1.358 on Linux with a scripted stand-in for the model. That proves that the hooks fire and stop what they should. It says nothing about how a real model behaves with them.
+Version 0.5 ran end to end in Claude Code 2.1.358 on Linux with a scripted stand-in for the model. That proves that the hooks fire and stop what they should. It says nothing about how a real model behaves with them.
 
 What it cannot do:
 
@@ -145,6 +176,10 @@ In December 2026 we reviewed 73 related projects: 234 files opened, 158 of them 
 - Proving a guard on arrival, and testing the real installation: Grudge. Moving lessons between computers: [compounded](https://github.com/ankitkr3/compounded).
 - A page to edit what was learned: [claude-smart](https://github.com/ReflexioAI/claude-smart). Nightly work on corrections: wisen.
 - A judge who did not make the mistake: [claude-worktrace](https://github.com/thumperL/claude-worktrace).
+
+- Checks that can fail, returning one piece instead of the whole batch, three attempts at most, and gates by how hard a mistake is to undo: Hanako, [Loops and Graphs](https://x.com/hanakoxbt/status/2091515787366306154).
+- Agreeing on "done" before the work, and removing helpers one at a time: Anthropic, [Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps).
+- The smallest change that explains the evidence, proposed by a second run and approved by a person: Warp's [self-improving agents](https://anthropic.ondemand.goldcast.io/on-demand/63497838-a5c5-4daa-897b-f646174d573e).
 
 No single idea here is new. What differs is the mix: one small standard-library tool that also works on Windows, makes no model or network call, and treats texts and web pages like code.
 

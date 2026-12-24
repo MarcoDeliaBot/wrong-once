@@ -212,6 +212,17 @@ def texts_in(names):
                 yield file, file.read_text(encoding="utf-8", errors="replace")
 
 
+# Silence and confidence are not evidence.
+WEAK = re.compile(r"""(?ix)\b(?:looks?\ (?:good|fine|ok|right|correct|nice)|(?:no|without)\ (?:errors?|problems?|issues?|complaints?)|should\ (?:work|be\ fine)
+    |seems?\ (?:good|fine|ok|right|to\ work)|(?:it|everything|all)\ (?:works?|is\ (?:fine|ok|good))|(?:i\ am|i['’]m)\ (?:sure|confident)|went\ (?:well|fine)
+    |sembra\w*|(?:nessun|senza)\ (?:errore|errori|problem\w+)|tutto\ (?:ok|bene|a\ posto)|dovrebbe\ funzionare|funziona(?:\ tutto)?|va\ bene)\b""")
+
+
+def weak(text):
+    """True when a proof only says that it looks fine."""
+    return len(re.findall(r"\w+", text)) < 3 or bool(WEAK.search(text) and len(text.split()) < 9 and not re.search(r"\d", text))
+
+
 def clear(text):
     """Goldfish test: a rule must make sense to someone who never saw the chat."""
     import rules
@@ -306,6 +317,8 @@ def cmd_guard(a):
         stop(f"the pattern is not valid: {error}")
     if SLOW_PATTERN.search(a.pattern):
         stop("a repeated group contains another repeat, like (a+)+. It can hang on a long text. Write it simpler.")
+    if a.undo == "hard" and a.action == "warn":
+        stop("a mistake that is hard to undo needs a closed door, not a warning: --action ask or block.")
     if not bad.strip() or not good.strip():
         stop("--bad and --good must not be empty.")
     if not found.search(bad):
@@ -382,6 +395,8 @@ def cmd_went_well(a):
     kind, seen = known_kind(events, a.kind), norm(a.seen)
     if not seen:
         stop("--seen is empty. What did you look at that shows it went well?")
+    if weak(a.seen):
+        stop("'no errors' and 'looks good' are not evidence. Write what you saw: words, numbers, address, time.")
     today = dt.date.today().isoformat()
     if any(e["day"] == today and norm(e["seen"]) == seen for e in of(events, "went-well", kind)):
         stop("this occasion is already recorded today.")
@@ -431,6 +446,12 @@ def cmd_tried(a):
                     and norm(e["way"]) == norm(a.way)):
                 stop(f"this way already failed ({e['at'][:10]}): {e['why']}. "
                      f"{known_good(load(), a.problem) or 'Try another way'}, or say what is different with --changed.")
+    if a.result == "worked" and weak(a.why):
+        stop("'no errors' and 'looks good' do not show that it worked. In --why, write what you saw.")
+    if a.so:
+        if a.result != "worked":
+            stop("--so is for what a success taught you. Record a failure without it.")
+        clear(a.so)
     event = {"type": "tried", "problem": a.problem, "way": a.way, "result": a.result,
              "why": a.why, "where": a.where}
     event.update({k: getattr(a, k) for k in ("reason", "undo", "changed") if getattr(a, k)})
@@ -438,6 +459,24 @@ def cmd_tried(a):
     print("Recorded.")
     if a.result == "failed" and known_good(load(), a.problem):
         print(known_good(load(), a.problem))
+    ways = []
+    for e in of(load(), "tried"):
+        if norm(e["problem"]) == norm(a.problem):
+            ways = [] if e["result"] == "worked" else ways + [norm(e["way"])] * (e["result"] == "failed")
+    if a.result == "failed" and len(ways) >= 3:
+        print(f"DO: stop. {len(ways)} ways failed in a row. The fault is probably in the plan or in the cause you believe, not in "
+              "the next way. Go back to the cause, or show the user what you tried.")
+    if a.so:
+        import rules
+        data = rules.read()
+        rule = {"id": rules.next_id(data["rules"]), "on": False, "level": "trial", "by": "agent", "text": a.so,
+                "why": f"Learned when this worked: {a.problem}"[:500]}
+        if rules.problem(rule):
+            stop(rules.problem(rule))
+        if norm(a.so) not in {norm(r["text"]) for r in data["rules"]}:
+            data["rules"].append(rule)
+            rules.write(data)
+            print(f"{rule['id']} waits on the card, switched off: {a.so}")
 
 
 def cmd_dismiss(a):
@@ -553,6 +592,7 @@ def main(argv=None):
     c = add("guard", cmd_guard, "add a text guard, proven on the original mistake (@file reads a file)",
             ("kind", "pattern", "say", "bad", "good"), ("retire-when",))
     c.add_argument("--action", choices=["warn", "ask", "block"], default="warn")
+    c.add_argument("--undo", choices=["easy", "hard"], default="easy", help="how hard the mistake is to undo; hard refuses a mere warning")
     c.add_argument("--against", nargs="+", metavar="FILE_OR_FOLDER", help="existing texts to replay the guard on")
     c.add_argument("--real-hits", type=int, default=0, help="how many of them really hold the mistake")
     c = add("retire", cmd_retire, "switch a guard off", ("why",))
@@ -566,7 +606,7 @@ def main(argv=None):
     add("merge", cmd_merge, "two names, one mistake: count them together", ("kind", "into", "why"))
     c = add("scan", cmd_scan, "check files, or - for stdin, against the guards")
     c.add_argument("files", nargs="+")
-    c = add("tried", cmd_tried, "record a way you tried", ("problem", "way", "why"), ("reason", "undo", "changed"))
+    c = add("tried", cmd_tried, "record a way you tried", ("problem", "way", "why"), ("reason", "undo", "changed", "so"))
     c.add_argument("--result", required=True, choices=["worked", "failed", "unclear"])
     c.add_argument("--where", required=True, choices=["copy", "live", "read-only"])
     add("dismiss", cmd_dismiss, "the last message was not a correction", ("why",))

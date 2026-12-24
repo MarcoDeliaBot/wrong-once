@@ -143,12 +143,32 @@ When a rule keeps slipping, do not write it again in capitals. Run `rules study 
 
 Rules for other assistants: `rules export --to agents --write AGENTS.md` (also `claude`, `gemini`, `cursor`), or `--to chat` for a text to paste anywhere.
 
-## 9. The lab
+## 9. Agree on "done" before you begin
+For work with more than a couple of steps, write first what must be true at the end, as checks that can fail (`done` means `python <this skill's folder>/scripts/done.py`):
+
+    done start --task "Price page"
+    done add --that "The page shows the new price" --check "python check_price.py"
+    done add --that "The photo is the ordered model" --look "https://example.com/product"
+
+- "It looks good", "no errors" and "I am sure" are not checks. No error only means that nobody looked.
+- `done run` runs the commands. For a thing to look at: `done seen 2 --saw "red bicycle, model 40"`.
+- Repair only what is red. What is green stays as it is: rewriting it makes it uncertain again.
+- After a change, everything counts as not checked. Run it again before you say that it works.
+- Red three times, or three ways that failed: stop. The fault is in the plan or in the cause you believe. Go back there, or ask.
+- In Claude Code, `done goal` prints the same agreement as a `/goal` line. The user pastes it, and the agent keeps working until the checks are green or the turns are used up.
+- `done close` works only when all is green. Otherwise `--give-up "why"`, and tell the user what is missing.
+
+When something worked, keep what it taught: `ledger tried ... --result worked --so "Empty the cache before every release"`. It waits on the card for the user's yes.
+
+How much freedom depends on how hard a mistake is to undo, never on how sure you feel. For deleting, paying, publishing or sending, add the guard with `--undo hard`: it must ask or block.
+
+## 10. The lab
 `lab` means `python <this skill's folder>/scripts/lab.py`.
 - `lab drill`: a fire drill on a copy. Every guard must ring for its own mistake and stay silent for the correct text. Run it after each change to a guard.
 - `lab import FILE --against FOLDER`: vaccines, guards from other people's mistakes. Each one is proven again on these texts. Start with `vaccines/web-texts.json` in the repository.
 - `lab export`: your guards for others. It holds real sentences: show the user what leaves.
 - `lab past PATH`: likely corrections in saved conversations. Ask before you read them.
+- `lab idle`: guards that never fired. After the drill, switch off one at a time.
 - `lab judge KIND`: a page for an agent that did not do the work. Use it when a mistake reaches the third day.
 - `night.py`: when the switch on the card is on, it searches the web for what is still unsolved. Its ideas wait on the card, switched off. In the morning, show them to the user.
 
