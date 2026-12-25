@@ -2,7 +2,7 @@
 
 **Your AI agent may get it wrong once. Not twice.**
 
-[![Buy me a coffee](https://img.shields.io/badge/%E2%98%95-Buy%20me%20a%20coffee-orange)](https://github.com/sponsors/MarcoDeliaBot)
+[![Buy me a coffee](https://img.shields.io/badge/%E2%98%95-Buy%20me%20a%20coffee-orange)](https://github.com/sponsors/MarcoDeliaBot?frequency=one-time)
 
 Wrong Once is a free skill and Claude Code plugin for people who let AI agents work on real things: websites, automations, content and code. It treats a mistake that comes back as proof that the rule failed, and asks for a different method instead of a louder note.
 
@@ -195,7 +195,7 @@ python -m unittest discover -s tests
 
 ## Support
 
-If this saved you time, you can [buy me a coffee ☕](https://github.com/sponsors/MarcoDeliaBot).
+If this saved you time, you can [buy me a coffee ☕](https://github.com/sponsors/MarcoDeliaBot?frequency=one-time).
 
 ## License
 
