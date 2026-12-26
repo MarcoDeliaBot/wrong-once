@@ -4,7 +4,7 @@
 
 [![Buy me a coffee](https://img.shields.io/badge/%E2%98%95-Buy%20me%20a%20coffee-orange)](https://github.com/sponsors/MarcoDeliaBot?frequency=one-time)
 
-Wrong Once is a free skill and Claude Code plugin for people who let AI agents work on real things: websites, automations, content and code. It treats a mistake that comes back as proof that the rule failed, and asks for a different method instead of a louder note.
+Wrong Once is a free skill and plugin for Claude Code and Codex, for people who let AI agents work on real things: websites, automations, content and code. It treats a mistake that comes back as proof that the rule failed, and asks for a different method instead of a louder note.
 
 > **Status: early release.** The scripts are tested. The effect on real work is still being measured, and this page will carry the numbers, good or bad.
 
@@ -36,7 +36,7 @@ It opens a page on your computer. Pin a rule, change it by hand, switch it off f
 
 - **A detour, not only a ban.** "Do not open GitHub in the browser" carries "Do this instead: use the `gh` command". When the hook stops the agent, it shows the way that works.
 - **Why does it keep slipping?** For rules with a check, such as the language of the answers, each occasion is counted with what surrounded it. `rules.py study R1` compares: "slipped 7 of 14 after reading tool output in English, 0 of 26 without". The numbers here are an example, and they show circumstances, not proof.
-- **Any AI.** Export to `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Cursor, or a text to paste into any chat. Outside Claude Code nothing enforces them: they are text.
+- **Any AI.** Export to `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Cursor, or a text to paste into any chat. Outside Claude Code and Codex nothing enforces them: they are text.
 
 ## Vaccines: learn from mistakes you never made
 
@@ -138,7 +138,21 @@ Then, in your project: `Use wrong-once in this project.` The hooks stay silent i
 | Before a tool runs | Stops tools your rules forbid. Asks you before the agent weakens a rule or a guard. Compares the text or command with your guards: warns, asks or blocks |
 | End of the turn | Checks the language of the answer, if you have a rule for it. Asks once if a correction was not recorded, or if the answer says "it works" after a failed check or with nothing opened since the last change. Reads the files a guard warned about and notes whether the mistake is still there |
 
-**Other agents, without hooks.** Copy `skills/wrong-once` into the agent's skills folder, for Codex `~/.codex/skills/`. The agent then has to remember to use it, which is weaker.
+**Codex, with hooks.** In a terminal:
+
+```
+codex plugin marketplace add MarcoDeliaBot/wrong-once
+codex plugin add wrong-once@wrong-once
+```
+
+Then start Codex, approve the hooks with `/hooks` (Codex asks again when they change), and write in your project: `Use wrong-once in this project.` Two things differ:
+
+- **No questions.** A Codex hook cannot ask you yet. Where Claude Code asks, Codex stops, and the agent tells you the command that opens the guard once. You run it yourself.
+- **Not the night shift.** It uses the `claude` command.
+
+Tried on 26 December 2026 with Codex 0.160.1 on Windows: see "Does it work?".
+
+**Other agents, without hooks.** Copy `skills/wrong-once` into the agent's skills folder. The agent then has to remember to use it, which is weaker.
 
 **One ledger for several projects.** Set `WRONG_ONCE_HOME` to a folder.
 

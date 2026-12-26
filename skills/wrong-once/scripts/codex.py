@@ -95,7 +95,7 @@ def on_tool(data, folder):
         calls = [{**data, "tool_name": "Edit", "tool_input": {"file_path": place, "new_string": text}}
                  for place, text in edits(patch, data.get("cwd"))]
     answers = [a["hookSpecificOutput"] for call in calls for a in said(TOOL, call, folder)]
-    stops = [a["permissionDecisionReason"] + (NO_QUESTIONS if a["permissionDecision"] == "ask" else "")
+    stops = [a["permissionDecisionReason"].rstrip(".") + "." + (NO_QUESTIONS if a["permissionDecision"] == "ask" else "")
              for a in answers if a.get("permissionDecision")]
     notes = [a["additionalContext"] for a in answers if a.get("additionalContext")]
     if stops:
