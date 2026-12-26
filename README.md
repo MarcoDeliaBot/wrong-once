@@ -92,13 +92,23 @@ RED 1. The page shows the new price
 A guard is a text pattern with a reason. It is accepted only if it catches the text that caused the mistake **and** leaves the correct text alone. Add `--against site/` to replay it on the texts you already have: if it fires on correct ones, it is refused.
 
 ```
+$ python ledger.py init
+Ready: my-site/.wrong-once
+
+$ python ledger.py mistake --kind doubled-apostrophe --what "The page said O''Brien" --cause "The template doubles apostrophes" --rule "Write one apostrophe"
+doubled-apostrophe: 1 different day(s): 2026-12-26
+DO: repair it and keep to the rule. If a text pattern can catch it, add a guard.
+
 $ python ledger.py guard --kind doubled-apostrophe --pattern "\w''\w" --say "Write one apostrophe" --bad "O''Brien" --good "O'Brien"
 G1 added: catches the original mistake, leaves the correct text alone (warn).
 NOT replayed on existing texts, so its false alarms are unknown. Next time add --against FILE_OR_FOLDER.
 
 $ python ledger.py scan draft.html
-draft.html:12: G1 doubled-apostrophe: Write one apostrophe
+draft.html:2: G1 doubled-apostrophe: Write one apostrophe
+    <h1>Team</h1> <p>Mr O''Brien</p>
 ```
+
+The scripts are in `skills/wrong-once/scripts`. Run them from your project's folder, with their full path. Your agent does this for you: you only need the commands to try it by hand. A guard always belongs to a recorded mistake, so the first two steps come first.
 
 `scan` works on any text: a page, an article, a product feed, an email. It exits with 1 when it finds something, so an automation can run it as the step before publishing.
 

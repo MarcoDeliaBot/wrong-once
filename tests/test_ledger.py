@@ -1,6 +1,8 @@
 import datetime as dt
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -733,7 +735,120 @@ class Card(Base):
         self.assertEqual(call(address + "card", got, **{"Content-Type": "text/plain"})[0], 404)
 
 
+class Codex(Base):
+    """The same hooks, called the way Codex 0.160 calls them."""
+
+    def codex(self, event, **data):
+        data = {"session_id": "s1", "turn_id": "t1", "cwd": str(self.dir), "model": "m", **data}
+        r = subprocess.run([sys.executable, str(SCRIPTS / "codex.py"), event], input=json.dumps(data),
+                           capture_output=True, text=True, encoding="utf-8", env=self.env)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        found = json.loads(r.stdout) if r.stdout.strip() else None
+        return found["hookSpecificOutput"] if found and "hookSpecificOutput" in found else found
+
+    def patch(self, *files):
+        body = "\n".join(f"*** {how} File: {name}\n{text}" for how, name, text in files)
+        return self.codex("tool", tool_name="apply_patch", tool_input={"command": f"*** Begin Patch\n{body}\n*** End Patch"})
+
+    def talk(self, *items, other=()):
+        path = self.dir / "rollout.jsonl"
+        lines = [{"type": "event_msg", "payload": {"type": "item_completed", "item": i}} for i in items]
+        path.write_text("\n".join(map(json.dumps, [{"type": "session_meta", "payload": {}}, *lines, *other])), encoding="utf-8")
+        return str(path)
+
+    def words(self, who, text):
+        return {"type": who, "id": who, "content": [{"type": "text", "text": text}]}
+
+    def ran(self, command, code):
+        return {"type": "CommandExecution", "id": command, "command": ["powershell.exe", "-Command", command],
+                "aggregated_output": "", "exit_code": code}
+
+    def test_silent_without_ledger_and_shown_with_one(self):
+        with tempfile.TemporaryDirectory() as other:
+            self.assertIsNone(self.codex("session", cwd=other))
+        self.mistake()
+        self.assertIn("wrong-time", self.codex("session")["additionalContext"])
+
+    def test_a_patch_is_judged_by_what_it_adds(self):
+        self.mistake()
+        self.guard()
+        self.assertIsNone(self.patch(("Update", "a.html", "@@\n-O''Brien\n+O'Brien\n O''Hara")))
+        self.assertIn("G1", self.patch(("Update", "a.html", "@@\n-x\n+O''Brien"))["additionalContext"])
+        self.assertIsNone(self.patch(("Update", "a.html", "@@\n-x\n+O''Brien")))  # once per file
+
+    def test_every_file_of_a_patch_is_looked_at(self):
+        self.mistake()
+        self.guard("--against", str(self.dir / "none"), action="warn", code=2)
+        (self.dir / "old.txt").write_text("fine", encoding="utf-8")
+        self.guard("--against", str(self.dir / "old.txt"), action="block")
+        got = self.patch(("Add", "a.html", "+fine"), ("Add", "b.html", "+O''Brien"))
+        self.assertEqual(got["permissionDecision"], "deny")
+
+    def test_a_question_becomes_a_stop_that_the_user_can_open(self):
+        self.mistake()
+        (self.dir / "old.txt").write_text("fine", encoding="utf-8")
+        self.guard("--against", str(self.dir / "old.txt"), action="ask")
+        got = self.patch(("Add", "a.html", "+O''Brien"))
+        self.assertEqual(got["permissionDecision"], "deny")
+        self.assertIn("their own terminal", got["permissionDecisionReason"])
+        tries = self.codex("tool", tool_name="Bash", tool_input={"command": "python ledger.py allow G1 --why x"})
+        self.assertEqual(tries["permissionDecision"], "deny")  # not by the agent
+        self.led("allow", "G1", "--why", "the user wants it")
+        self.assertIsNone(self.patch(("Add", "a.html", "+O''Brien")))
+        self.assertEqual(self.patch(("Add", "a.html", "+O''Brien"))["permissionDecision"], "deny")  # one action only
+
+    def test_the_card_cannot_be_patched(self):
+        self.assertEqual(self.patch(("Update", ".wrong-once/rules.json", "@@\n-a\n+b"))["permissionDecision"], "deny")
+        self.assertEqual(self.patch(("Delete", ".wrong-once/rules.json", ""))["permissionDecision"], "deny")
+
+    def test_warned_file_is_read_at_the_end(self):
+        self.mistake()
+        self.guard()
+        self.patch(("Add", "a.html", "+O''Brien"))
+        (self.dir / "a.html").write_text("O'Brien", encoding="utf-8")
+        self.codex("stop", last_assistant_message="Written.")
+        self.assertIn('"fixed"', self.file.read_text(encoding="utf-8"))
+
+    def test_it_works_after_a_failed_check(self):
+        talk = self.talk(self.words("UserMessage", "fix it"), self.ran("pytest", 1), self.words("AgentMessage", "It works now."))
+        got = self.codex("stop", transcript_path=talk, last_assistant_message="It works now.")
+        self.assertIn("the last check you ran failed", got["reason"])
+        self.assertIsNone(self.codex("stop", transcript_path=talk, last_assistant_message="It works now.", stop_hook_active=True))
+        talk = self.talk(self.words("UserMessage", "fix it"), self.ran("pytest", 0), self.words("AgentMessage", "It works now."))
+        self.assertIsNone(self.codex("stop", transcript_path=talk, last_assistant_message="It works now."))
+
+    def test_corrections_need_an_answer_before_them(self):
+        self.assertIsNone(self.codex("prompt", prompt="No, that's wrong", transcript_path=self.talk()))
+        talk = self.talk(self.words("AgentMessage", "Done."))
+        self.assertIn("correction", self.codex("prompt", prompt="No, that's wrong", transcript_path=talk)["additionalContext"])
+        unknown = self.talk(other=[{"type": "response_item", "payload": {"type": "message", "role": "assistant", "content": []}}])
+        self.assertIsNotNone(self.codex("prompt", prompt="No, that's wrong", transcript_path=unknown))
+
+
 class Package(unittest.TestCase):
+    def test_the_example_in_the_readme_works_as_written(self):
+        """It once began in the middle: a reader who copied it got a refusal."""
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        block = next(b for b in text.split("```") if "ledger.py init" in b)
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "draft.html").write_text("<h1>Team</h1>\n<p>Mr O''Brien</p>\n", encoding="utf-8")
+            env = {k: v for k, v in os.environ.items() if k != "WRONG_ONCE_HOME"}
+            for part in block.strip().split("\n$ "):
+                line, _, shown = part.lstrip("$ ").partition("\n")
+                args = shlex.split(line)[2:]
+                r = subprocess.run([sys.executable, str(SCRIPTS / "ledger.py"), *args], cwd=folder, env=env,
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 1 if args[0] == "scan" else 0, r.stdout + r.stderr)
+                if args[0] != "init":
+                    self.assertEqual(re.sub(r"\d{4}-\d\d-\d\d", "DAY", r.stdout).split(), re.sub(r"\d{4}-\d\d-\d\d", "DAY", shown).split())
+
+    def test_codex_files(self):
+        plugin, claude = (json.loads((ROOT / f"{d}/plugin.json").read_text(encoding="utf-8")) for d in (".codex-plugin", ".claude-plugin"))
+        self.assertEqual(plugin["version"], claude["version"])
+        hooks = json.loads((ROOT / plugin["hooks"]).read_text(encoding="utf-8"))["hooks"]
+        self.assertEqual(set(hooks), {"SessionStart", "UserPromptSubmit", "PreToolUse", "Stop"})
+        self.assertTrue((ROOT / plugin["skills"] / "wrong-once/scripts/codex.py").exists())
+
     def test_json_files_and_hook_paths(self):
         for name in (".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", "hooks/hooks.json"):
             json.loads((ROOT / name).read_text(encoding="utf-8"))

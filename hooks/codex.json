@@ -1,0 +1,54 @@
+{
+  "description": "Wrong Once for Codex: silent in projects without a ledger.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" session || python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" session",
+            "commandWindows": "python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" session",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" prompt || python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" prompt",
+            "commandWindows": "python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" prompt",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch|mcp__.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" tool || python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" tool",
+            "commandWindows": "python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" tool",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" stop || python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" stop",
+            "commandWindows": "python \"${PLUGIN_ROOT}/skills/wrong-once/scripts/codex.py\" stop",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
