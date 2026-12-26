@@ -170,6 +170,8 @@ One trial with a real model so far (version 0.2, 24 December 2026): Claude Code 
 
 Version 0.5 ran end to end in Claude Code 2.1.358 on Linux with a scripted stand-in for the model. That proves that the hooks fire and stop what they should. It says nothing about how a real model behaves with them.
 
+Codex 0.160.1 on Windows, with a real model, 26 December 2026: the plugin installed from GitHub and its notes reached the session. Asked twice to write a text that a guard forbids, once by command and once by patch, Codex was stopped both times, wrote nothing, did not look for another way, and told the user. In the third run a failed test followed by "It works now" passed unnoticed, because the hook did not see `python test_page.py` as a check. That is repaired in this version, for Claude Code too.
+
 What it cannot do:
 
 - **Phrases miss most corrections.** On five real corrections or doubts from one user, the phrase check of version 0.2 found none. The session note now asks the agent to judge, and the phrases are only a safety net. How well the agent judges is not measured.

@@ -68,7 +68,7 @@ FIXED = r"\b(?:is|are|now)\s+fixed\b|\bi(?:['’]ve|\s+have)?\s+fixed\b|\b(?:ho|
 OPENLY = re.compile(r"(?i)\bnot\s+(?:yet\s+)?(?:verified|tested|checked|confirmed)\b|\bunverified\b|\buntested\b|\bstill\s+fail"
                     r"|\bnon\s+(?:ho\s+|è\s+|sono\s+)?(?:ancora\s+)?(?:verificat|provat|testat|controllat)|\bda\s+verificare\b")
 DENIED = re.compile(r"(?i)(?:\bnot\b|n['’]t\b|\bnever\b|\bnon\b|\bif\b|\bwhether\b|\bse\b|\bno\b|\bnicht\b|\bne\b)[^.;:!?\n]{0,25}$")
-CHECK = re.compile(r"(?i)\b(?:pytest|unittest|tests?|vitest|jest|lint|eslint|tsc|build|check|scan|validate|verify|curl|wget|invoke-webrequest)\b")
+CHECK = re.compile(r"(?i)\btest_\w|_test\b|\b(?:pytest|unittest|tests?|vitest|jest|lint|eslint|tsc|build|check|scan|validate|verify|curl|wget|invoke-webrequest)\b")
 EDITS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 
 

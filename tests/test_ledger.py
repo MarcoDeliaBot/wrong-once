@@ -817,6 +817,14 @@ class Codex(Base):
         talk = self.talk(self.words("UserMessage", "fix it"), self.ran("pytest", 0), self.words("AgentMessage", "It works now."))
         self.assertIsNone(self.codex("stop", transcript_path=talk, last_assistant_message="It works now."))
 
+    def test_a_test_file_is_a_check(self):
+        """Seen with a real Codex: 'python test_page.py' failed, the answer said it works, and nothing happened."""
+        for command in ("python test_page.py", "python page_test.py", "node checkout.test.js"):
+            talk = self.talk(self.words("UserMessage", "fix it"), self.ran(command, 1), self.words("AgentMessage", "It works now."))
+            self.assertIsNotNone(self.codex("stop", transcript_path=talk, last_assistant_message="It works now."), command)
+        talk = self.talk(self.words("UserMessage", "fix it"), self.ran("cat latest_news.txt", 1), self.words("AgentMessage", "It works now."))
+        self.assertIsNone(self.codex("stop", transcript_path=talk, last_assistant_message="It works now."))
+
     def test_corrections_need_an_answer_before_them(self):
         self.assertIsNone(self.codex("prompt", prompt="No, that's wrong", transcript_path=self.talk()))
         talk = self.talk(self.words("AgentMessage", "Done."))
