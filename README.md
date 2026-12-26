@@ -6,7 +6,7 @@
 
 Wrong Once is a free skill and Claude Code plugin for people who let AI agents work on real things: websites, automations, content and code. It treats a mistake that comes back as proof that the rule failed, and asks for a different method instead of a louder note.
 
-> **Status: private preview.** The scripts are tested. The effect on real work is still being measured, and this page will carry the numbers, good or bad.
+> **Status: early release.** The scripts are tested. The effect on real work is still being measured, and this page will carry the numbers, good or bad.
 
 ## What happens
 
