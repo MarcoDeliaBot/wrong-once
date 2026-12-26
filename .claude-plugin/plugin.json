@@ -1,7 +1,7 @@
 {
   "name": "wrong-once",
   "description": "Counts repeated mistakes, changes the method when a rule did not hold, and checks work against proven guards.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": { "name": "Marco D'Elia" },
   "license": "MIT"
 }

@@ -174,7 +174,7 @@ In December 2026 we reviewed 73 related projects: 234 files opened, 158 of them 
 - Notice two names for one lesson: [reflect](https://github.com/rohansx/reflect). Remind once per session: [agent-dejavu](https://github.com/kokko0218/agent-dejavu).
 - Treat stored text as data, not orders: [satori](https://github.com/timoncool/satori) and [skillmem](https://github.com/liza-studio/skillmem).
 
-- A rule as a bet that can be lost: [learn-from-lessons](https://github.com/assassin808/learn-from-lessons) and [retro-skill](https://github.com/lufox-digital/retro-skill). The goldfish test: ThumbGate.
+- A rule as a bet that can be lost: [learn-from-lessons](https://github.com/assassin808/learn-from-lessons) and [retro-skill](https://github.com/lufox-digital/retro-skill). The goldfish test: ThumbGate. Looking for keys glued to an accented letter or hidden in an address: retro-skill.
 - Proving a guard on arrival, and testing the real installation: Grudge. Moving lessons between computers: [compounded](https://github.com/ankitkr3/compounded).
 - A page to edit what was learned: [claude-smart](https://github.com/ReflexioAI/claude-smart). Nightly work on corrections: wisen.
 - A judge who did not make the mistake: [claude-worktrace](https://github.com/thumperL/claude-worktrace).

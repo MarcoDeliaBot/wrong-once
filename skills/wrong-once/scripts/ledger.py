@@ -28,16 +28,18 @@ Fill this in once. The agent reads it at the start of every session.
 ## How to answer
 (language, length, format)
 """
+# (?<![A-Za-z0-9]) and not \b: \b sees no border between a key and an accented letter or an underscore.
 SECRETS = [
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
-    r"\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}",
-    r"\bgh[pousr]_[A-Za-z0-9]{20,}",
-    r"\bgithub_pat_[A-Za-z0-9_]{20,}",
-    r"\bAKIA[0-9A-Z]{16}\b",
-    r"\bAIza[0-9A-Za-z_-]{30,}",
-    r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
-    r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.",
-    r"(?i)\b(?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{6,}",
+    r"(?<![A-Za-z0-9])(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}",
+    r"(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{20,}",
+    r"(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]{20,}",
+    r"(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])",
+    r"(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{30,}",
+    r"(?<![A-Za-z0-9])xox[abprs]-[A-Za-z0-9-]{10,}",
+    r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.",
+    r"(?i)(?:password|passwd|api[_-]?key|(?<![A-Za-z])(?:secret|token))[\"']?\s*[:=]\s*\S{6,}",
+    r"(?i)[a-z][a-z0-9+.-]*://[^\s/:@]+:[^\s/@]+@",  # a login inside an address
 ]
 ENOUGH_DAYS = 14
 ENOUGH_CHANCES = 5  # times the situation came up again and went well

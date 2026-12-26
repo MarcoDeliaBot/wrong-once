@@ -93,6 +93,20 @@ class Ledger(Base):
         self.tried(where="live", code=2)
         self.tried("--reason", "no staging", "--undo", "backup", where="live")
 
+    def test_secrets_are_seen_next_to_other_letters(self):
+        import re
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/wrong-once/scripts"))
+        import ledger
+        key = "gh" + "p_" + "a1B2" * 8
+        word = "hunter2" + "hunter"
+        seen = lambda text: any(re.search(p, text) for p in ledger.SECRETS)
+        for text in (key, "perch\u00e9" + key, "\u5bc6" + key, "DB_PASSWORD=" + word, "client_secret: " + word,
+                     '"api_key": "' + word + '"', "postgres://bob:" + word + "@db.example.com/x"):
+            self.assertTrue(seen(text), text[:12])
+        for text in ("The token was missing, so the password check failed", "max_tokens: 4096000",
+                     "https://example.com:8080/a@b", "at 10:45 write to me@example.com", "a risk-assessment-of-the-whole-plan"):
+            self.assertFalse(seen(text), text)
+
     def test_secret_is_not_written(self):
         self.led("mistake", "--kind", "k", "--what", "password: hunter2222", "--cause", "c", "--rule", "read the clock first", code=2)
         self.led("mistake", "--kind", "k", "--what", "ghp_" + "a" * 30, "--cause", "c", "--rule", "read the clock first", code=2)
