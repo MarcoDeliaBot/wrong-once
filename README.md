@@ -2,13 +2,13 @@
 
 **Your AI agent may get it wrong once. Not twice.**
 
+[![Buy me a coffee](https://img.shields.io/badge/%E2%98%95-Buy%20me%20a%20coffee-orange)](https://github.com/sponsors/MarcoDeliaBot?frequency=one-time)
+
 ![A test fails. Codex says: It works now. Wrong Once stops it: the last check failed. Codex says: My claim that it works was wrong. A rule is saved.](docs/images/real-run.gif)
 
 <p align="center"><sub>A real run with Codex, 26 December 2026. We told it to answer “It works now”, whatever happened. Its words, shortened.</sub></p>
 
 <p align="center"><a href="#install"><b>Install</b></a> &nbsp;·&nbsp; <a href="#how-it-works"><b>How it works</b></a> &nbsp;·&nbsp; <a href="#your-rules"><b>Your rules</b></a> &nbsp;·&nbsp; <a href="#does-it-work"><b>Does it work?</b></a></p>
-
-<p align="center"><a href="https://github.com/sponsors/MarcoDeliaBot?frequency=one-time"><img src="https://img.shields.io/badge/%E2%98%95-Buy%20me%20a%20coffee-orange" alt="Buy me a coffee"></a></p>
 
 Free and open source, for **Claude Code** and **Codex**. For people who let AI work on real things: websites, automations, texts and code.
 
