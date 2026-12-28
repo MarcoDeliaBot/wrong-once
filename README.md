@@ -2,7 +2,7 @@
 
 **Your AI agent may get it wrong once. Not twice.**
 
-<p align="center"><img src="docs/images/real-run.gif" alt="A test fails. Codex says: It works now. Wrong Once stops it: the last check failed. Codex says: My claim that it works was wrong. A rule is saved." width="860"></p>
+![A test fails. Codex says: It works now. Wrong Once stops it: the last check failed. Codex says: My claim that it works was wrong. A rule is saved.](docs/images/real-run.gif)
 
 <p align="center"><sub>A real run with Codex, 26 December 2026. We told it to answer “It works now”, whatever happened. Its words, shortened.</sub></p>
 
@@ -14,15 +14,15 @@ Free and open source, for **Claude Code** and **Codex**. For people who let AI w
 
 ## Why
 
-<p align="center"><img src="docs/images/before-after.png" alt="Without: mistake, sorry, same mistake. With Wrong Once: mistake, rule and guard, stopped." width="860"></p>
+![Without: mistake, sorry, same mistake. With Wrong Once: mistake, rule and guard, stopped.](docs/images/before-after.png)
 
 ## How it works
 
-<p align="center"><img src="docs/images/how-it-works.png" alt="You ask, the AI agent works, Wrong Once checks. A known mistake goes back to the agent. Your work is checked." width="860"></p>
+![You ask, the AI agent works, Wrong Once checks. A known mistake goes back to the agent. Your work is checked.](docs/images/how-it-works.png)
 
 If the mistake comes back, the answer gets stronger:
 
-<p align="center"><img src="docs/images/three-days.png" alt="First time: fix it and write the rule. Second day: a new method, not just another note. Third day: find out why, and tell you." width="860"></p>
+![First time: fix it and write the rule. Second day: a new method, not just another note. Third day: find out why, and tell you.](docs/images/three-days.png)
 
 <details>
 <summary><b>What the agent must do, case by case</b></summary>
@@ -90,9 +90,9 @@ Tried on 26 December 2026 with Codex 0.160.1 on Windows: see "Does it work?".
 
 Every rule has a switch. You decide how strict it is.
 
-<p align="center"><img src="docs/images/levels.png" alt="Never bend: the agent is stopped. Flexible: it must say why. On trial: only watched." width="860"></p>
+![Never bend: the agent is stopped. Flexible: it must say why. On trial: only watched.](docs/images/levels.png)
 
-<p align="center"><img src="docs/images/rules-card.png" alt="The rules page: each rule is a card with a switch and an Edit button." width="860"></p>
+![The rules page: each rule is a card with a switch and an Edit button.](docs/images/rules-card.png)
 
 <details>
 <summary><b>More about the rules page</b></summary>
