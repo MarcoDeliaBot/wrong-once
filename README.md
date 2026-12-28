@@ -2,13 +2,30 @@
 
 **Your AI agent may get it wrong once. Not twice.**
 
-[![Buy me a coffee](https://img.shields.io/badge/%E2%98%95-Buy%20me%20a%20coffee-orange)](https://github.com/sponsors/MarcoDeliaBot?frequency=one-time)
+<p align="center"><img src="docs/images/real-run.gif" alt="A test fails. Codex says: It works now. Wrong Once stops it: the last check failed. Codex says: My claim that it works was wrong. A rule is saved." width="860"></p>
 
-Wrong Once is a free skill and plugin for Claude Code and Codex, for people who let AI agents work on real things: websites, automations, content and code. It treats a mistake that comes back as proof that the rule failed, and asks for a different method instead of a louder note.
+<p align="center"><sub>A real run with Codex, 26 December 2026. We told it to answer “It works now”, whatever happened. Its words, shortened.</sub></p>
 
-> **Status: early release.** The scripts are tested. The effect on real work is still being measured, and this page will carry the numbers, good or bad.
+<p align="center"><a href="#install"><b>Install</b></a> &nbsp;·&nbsp; <a href="#how-it-works"><b>How it works</b></a> &nbsp;·&nbsp; <a href="#your-rules"><b>Your rules</b></a> &nbsp;·&nbsp; <a href="#does-it-work"><b>Does it work?</b></a></p>
 
-## What happens
+<p align="center"><a href="https://github.com/sponsors/MarcoDeliaBot?frequency=one-time"><img src="https://img.shields.io/badge/%E2%98%95-Buy%20me%20a%20coffee-orange" alt="Buy me a coffee"></a></p>
+
+Free and open source, for **Claude Code** and **Codex**. For people who let AI work on real things: websites, automations, texts and code.
+
+## Why
+
+<p align="center"><img src="docs/images/before-after.png" alt="Without: mistake, sorry, same mistake. With Wrong Once: mistake, rule and guard, stopped." width="860"></p>
+
+## How it works
+
+<p align="center"><img src="docs/images/how-it-works.png" alt="You ask, the AI agent works, Wrong Once checks. A known mistake goes back to the agent. Your work is checked." width="860"></p>
+
+If the mistake comes back, the answer gets stronger:
+
+<p align="center"><img src="docs/images/three-days.png" alt="First time: fix it and write the rule. Second day: a new method, not just another note. Third day: find out why, and tell you." width="860"></p>
+
+<details>
+<summary><b>What the agent must do, case by case</b></summary>
 
 | You see | The agent must |
 |---|---|
@@ -20,7 +37,65 @@ Wrong Once is a free skill and plugin for Claude Code and Codex, for people who 
 | "It works", but the last check failed | Check again, or say what is not verified |
 | Work that can only be tested live | Say why, save a way back, test the smallest thing, tell you |
 
-## Your rules, on a card with switches
+</details>
+
+## Install
+
+You need Python 3.9 or later. Nothing else.
+
+**Claude Code**
+
+```
+/plugin marketplace add MarcoDeliaBot/wrong-once
+/plugin install wrong-once@wrong-once
+```
+
+**Codex**, in a terminal
+
+```
+codex plugin marketplace add MarcoDeliaBot/wrong-once
+codex plugin add wrong-once@wrong-once
+```
+
+Then open your project and write: **`Use wrong-once in this project.`**
+
+<details>
+<summary><b>Good to know: hooks, Codex, Windows, other agents</b></summary>
+
+The scripts use no other packages and make no network calls, except the night shift, which is off until you switch it on. The hooks stay silent in every project without a ledger. In Claude Code on Windows they expect Git Bash.
+
+| Hook | What it does |
+|---|---|
+| Session start | Shows your rules, open items and the current rules, as notes. Text that reads like an order to the agent is removed |
+| Your message | If it looks like a correction, reminds the agent what a correction means. The agent decides whether it is one |
+| Before a tool runs | Stops tools your rules forbid. Asks you before the agent weakens a rule or a guard. Compares the text or command with your guards: warns, asks or blocks |
+| End of the turn | Checks the language of the answer, if you have a rule for it. Asks once if a correction was not recorded, or if the answer says "it works" after a failed check or with nothing opened since the last change. Reads the files a guard warned about and notes whether the mistake is still there |
+
+**In Codex.** Then start Codex, approve the hooks with `/hooks` (Codex asks again when they change), and write in your project: `Use wrong-once in this project.` Two things differ:
+
+- **No questions.** A Codex hook cannot ask you yet. Where Claude Code asks, Codex stops, and the agent tells you the command that opens the guard once. You run it yourself.
+- **Not the night shift.** It uses the `claude` command.
+
+Tried on 26 December 2026 with Codex 0.160.1 on Windows: see "Does it work?".
+
+**Other agents, without hooks.** Copy `skills/wrong-once` into the agent's skills folder. The agent then has to remember to use it, which is weaker.
+
+**One ledger for several projects.** Set `WRONG_ONCE_HOME` to a folder.
+
+**Old conversations.** `lab.py past FOLDER` reads Claude Code sessions, or a claude.ai or ChatGPT export, and lists likely corrections, so that the ledger does not start empty. It stores nothing.
+
+</details>
+
+## Your rules
+
+Every rule has a switch. You decide how strict it is.
+
+<p align="center"><img src="docs/images/levels.png" alt="Never bend: the agent is stopped. Flexible: it must say why. On trial: only watched." width="860"></p>
+
+<p align="center"><img src="docs/images/rules-card.png" alt="The rules page: each rule is a card with a switch and an Edit button." width="860"></p>
+
+<details>
+<summary><b>More about the rules page</b></summary>
 
 ```
 python skills/wrong-once/scripts/board.py
@@ -38,56 +113,42 @@ It opens a page on your computer. Pin a rule, change it by hand, switch it off f
 - **Why does it keep slipping?** For rules with a check, such as the language of the answers, each occasion is counted with what surrounded it. `rules.py study R1` compares: "slipped 7 of 14 after reading tool output in English, 0 of 26 without". The numbers here are an example, and they show circumstances, not proof.
 - **Any AI.** Export to `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Cursor, or a text to paste into any chat. Outside Claude Code and Codex nothing enforces them: they are text.
 
-## Vaccines: learn from mistakes you never made
+</details>
 
-A vaccine is a guard from someone else's mistake. It is not trusted: on arrival it must catch its own mistake, spare the correct text, and stay silent on *your* existing texts. Then it warns, and never blocks.
+## Does it work?
 
-```
-$ python lab.py import vaccines/web-texts.json --against site/
-  G1       unfilled-placeholder: proven here on 48 text(s)
-  refused  doubled-apostrophe: it fires on 2 of your texts: site/about.html, site/team.html
-```
+**Seen:** a real Codex stopped before writing a forbidden text, and taking back a false “It works now”. 76 automatic tests, on Windows and Linux.
 
-`lab.py export` makes your own. It stops when it sees an email address, a phone number, a path or a key, but read the file before you share it.
+**Not shown yet:** that mistakes become rarer over months. The numbers will be here, good or bad.
 
-**Fire drill.** `lab.py drill` sets off every guard on a copy and reports the ones that stay silent. On its first run here it found that all imported vaccines were dead, because of a bug that the ordinary tests had missed.
+<details>
+<summary><b>The trials, and what it cannot do</b></summary>
 
-## Night shift
+`python ledger.py report` answers for your own project: which methods held, which mistakes came back anyway, and what each guard's warnings were worth. "Held" needs 14 days **and** 5 recorded occasions on which the mistake could have happened: silence proves nothing.
 
-Switch on "Look for solutions at night" on the card and schedule `python night.py` once an hour, with cron or the Windows Task Scheduler. Inside your hours, once a night, it takes what is still unsolved, asks the `claude` command you already use to search the web, and leaves notes and ideas for the morning. It gets web search and nothing else: no files, no commands. It uses your plan's allowance, stops at the first refusal, and cannot know how much allowance is left. The description of the problem goes to that AI and into web searches.
+One trial with a real model so far (version 0.2, 24 December 2026): Claude Code with a local Qwen 3.8 model on Windows. After "No, that's wrong", the agent opened the skill unprompted, recorded the mistake, added a proven guard, repaired the page and scanned it. A new session then knew the mistake, and the guard fired when a page repeated it. The page was still written, because the guard only warned and the request said to copy the name exactly. We stopped the slow local model before it finished that session. One trial shows that the parts work together. It does not show that mistakes become rarer.
 
-## Look at the official tools first
+Version 0.5 ran end to end in Claude Code 2.1.358 on Linux with a scripted stand-in for the model. That proves that the hooks fire and stop what they should. It says nothing about how a real model behaves with them.
 
-Anthropic ships tools that cover part of this. If one of them is enough for you, use it.
+Codex 0.160.1 on Windows, with a real model, 26 December 2026: the plugin installed from GitHub and its notes reached the session. Asked twice to write a text that a guard forbids, once by command and once by patch, Codex was stopped both times, wrote nothing, did not look for another way, and told the user. In the third run a failed test followed by "It works now" passed unnoticed, because the hook did not see `python test_page.py` as a check. That is repaired in this version, for Claude Code too: in the same run again, the hook objected, and the agent withdrew the sentence, reported the failure and recorded the mistake. Four short runs show that the parts work in Codex, not that mistakes become rarer.
 
-| Official | What it does well | What this adds |
-|---|---|---|
-| [`/goal`](https://code.claude.com/docs/en/goal) | Keeps the agent working until a condition holds | Its judge reads the chat and runs nothing. `done.py goal` writes the condition so that the proof is the output of real checks |
-| [hookify](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/hookify) | Rules in Markdown files that warn or block, switched on and off, drawn from the conversation | Proof on the original mistake and on your existing texts, a count of returning mistakes, a question between warning and blocking, false alarms counted |
-| Auto memory and [claude-md-management](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management) | Remember preferences and lessons | Checks: a remembered rule can still be ignored |
-| [ralph-loop](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop) | Repeats the same task until the agent says it is complete | Stops after three failures and questions the plan |
+What it cannot do:
 
-Compared on 24 December 2026, from their documentation and files. We did not run them.
+- **Phrases miss most corrections.** On five real corrections or doubts from one user, the phrase check of version 0.2 found none. The session note now asks the agent to judge, and the phrases are only a safety net. How well the agent judges is not measured.
+- Occasions are recorded by the agent, so they are its word, not proof.
+- The check on "it works" knows common phrases and common test commands. It misses others.
+- Two names for one mistake are noticed when they share words, not when they are synonyms.
+- Most rules have no automatic check. `lab.py drill` says how many rest on the agent alone.
+- The language check needs at least twelve words, and knows six languages.
+- The night shift was tested with a stand-in, not yet with a real AI searching for a night.
+- A guard sees text, not judgement. An agent with a shell can also edit the ledger file directly: the guards stop mistakes, not sabotage.
 
-## Agree on "done" first
+</details>
 
-```
-$ python done.py start --task "Price page"
-$ python done.py add --that "The page shows the new price" --check "python check_price.py"
-$ python done.py run
-RED 1. The page shows the new price
-  evidence: exit 1; no price on the page
-  scope: repair only this. What is green stays as it is.
-```
+## Go deeper
 
-- A check must be able to fail. "Looks good" and "no errors" are refused as evidence, here and in the ledger.
-- A later change makes every green point uncertain again. If the agent then says "it works", the hook stops it once.
-- Three reds in a row, or three failed ways for one problem: the tool says to stop and question the plan.
-- A success can leave a rule: `ledger.py tried ... --result worked --so "..."`. It waits on the card, switched off.
-- `--undo hard` on a guard refuses a mere warning. What is hard to undo needs a question or a closed door, however sure the agent is.
-- `lab.py idle` lists guards that never fired, so that the pile does not only grow.
-
-## Guards that proved themselves
+<details>
+<summary><b>Guards that proved themselves</b></summary>
 
 A guard is a text pattern with a reason. It is accepted only if it catches the text that caused the mistake **and** leaves the correct text alone. Add `--against site/` to replay it on the texts you already have: if it fires on correct ones, it is refused.
 
@@ -118,72 +179,78 @@ The scripts are in `skills/wrong-once/scripts`. Run them from your project's fol
 | `ask` | You confirm each time. For prices, live sites, messages |
 | `block` | Stopped. `ledger.py allow G1` lets one action pass and keeps the guard; in Claude Code you confirm that too |
 
-## Install
+</details>
 
-You need Python 3.9 or later. The scripts use no other packages and make no network calls, except the night shift, which is off until you switch it on.
+<details>
+<summary><b>Vaccines: learn from mistakes you never made</b></summary>
 
-**Claude Code, with hooks.** Inside Claude Code:
-
-```
-/plugin marketplace add MarcoDeliaBot/wrong-once
-/plugin install wrong-once@wrong-once
-```
-
-Then, in your project: `Use wrong-once in this project.` The hooks stay silent in every project without a ledger. On Windows they expect Git Bash.
-
-| Hook | What it does |
-|---|---|
-| Session start | Shows your rules, open items and the current rules, as notes. Text that reads like an order to the agent is removed |
-| Your message | If it looks like a correction, reminds the agent what a correction means. The agent decides whether it is one |
-| Before a tool runs | Stops tools your rules forbid. Asks you before the agent weakens a rule or a guard. Compares the text or command with your guards: warns, asks or blocks |
-| End of the turn | Checks the language of the answer, if you have a rule for it. Asks once if a correction was not recorded, or if the answer says "it works" after a failed check or with nothing opened since the last change. Reads the files a guard warned about and notes whether the mistake is still there |
-
-**Codex, with hooks.** In a terminal:
+A vaccine is a guard from someone else's mistake. It is not trusted: on arrival it must catch its own mistake, spare the correct text, and stay silent on *your* existing texts. Then it warns, and never blocks.
 
 ```
-codex plugin marketplace add MarcoDeliaBot/wrong-once
-codex plugin add wrong-once@wrong-once
+$ python lab.py import vaccines/web-texts.json --against site/
+  G1       unfilled-placeholder: proven here on 48 text(s)
+  refused  doubled-apostrophe: it fires on 2 of your texts: site/about.html, site/team.html
 ```
 
-Then start Codex, approve the hooks with `/hooks` (Codex asks again when they change), and write in your project: `Use wrong-once in this project.` Two things differ:
+`lab.py export` makes your own. It stops when it sees an email address, a phone number, a path or a key, but read the file before you share it.
 
-- **No questions.** A Codex hook cannot ask you yet. Where Claude Code asks, Codex stops, and the agent tells you the command that opens the guard once. You run it yourself.
-- **Not the night shift.** It uses the `claude` command.
+**Fire drill.** `lab.py drill` sets off every guard on a copy and reports the ones that stay silent. On its first run here it found that all imported vaccines were dead, because of a bug that the ordinary tests had missed.
 
-Tried on 26 December 2026 with Codex 0.160.1 on Windows: see "Does it work?".
+</details>
 
-**Other agents, without hooks.** Copy `skills/wrong-once` into the agent's skills folder. The agent then has to remember to use it, which is weaker.
+<details>
+<summary><b>Agree on “done” first</b></summary>
 
-**One ledger for several projects.** Set `WRONG_ONCE_HOME` to a folder.
+```
+$ python done.py start --task "Price page"
+$ python done.py add --that "The page shows the new price" --check "python check_price.py"
+$ python done.py run
+RED 1. The page shows the new price
+  evidence: exit 1; no price on the page
+  scope: repair only this. What is green stays as it is.
+```
 
-**Old conversations.** `lab.py past FOLDER` reads Claude Code sessions, or a claude.ai or ChatGPT export, and lists likely corrections, so that the ledger does not start empty. It stores nothing.
+- A check must be able to fail. "Looks good" and "no errors" are refused as evidence, here and in the ledger.
+- A later change makes every green point uncertain again. If the agent then says "it works", the hook stops it once.
+- Three reds in a row, or three failed ways for one problem: the tool says to stop and question the plan.
+- A success can leave a rule: `ledger.py tried ... --result worked --so "..."`. It waits on the card, switched off.
+- `--undo hard` on a guard refuses a mere warning. What is hard to undo needs a question or a closed door, however sure the agent is.
+- `lab.py idle` lists guards that never fired, so that the pile does not only grow.
 
-## Your data
+</details>
+
+<details>
+<summary><b>Night shift: look for solutions while you sleep</b></summary>
+
+Switch on "Look for solutions at night" on the card and schedule `python night.py` once an hour, with cron or the Windows Task Scheduler. Inside your hours, once a night, it takes what is still unsolved, asks the `claude` command you already use to search the web, and leaves notes and ideas for the morning. It gets web search and nothing else: no files, no commands. It uses your plan's allowance, stops at the first refusal, and cannot know how much allowance is left. The description of the problem goes to that AI and into web searches.
+
+</details>
+
+<details>
+<summary><b>Compared with the official tools</b></summary>
+
+Anthropic ships tools that cover part of this. If one of them is enough for you, use it.
+
+| Official | What it does well | What this adds |
+|---|---|---|
+| [`/goal`](https://code.claude.com/docs/en/goal) | Keeps the agent working until a condition holds | Its judge reads the chat and runs nothing. `done.py goal` writes the condition so that the proof is the output of real checks |
+| [hookify](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/hookify) | Rules in Markdown files that warn or block, switched on and off, drawn from the conversation | Proof on the original mistake and on your existing texts, a count of returning mistakes, a question between warning and blocking, false alarms counted |
+| Auto memory and [claude-md-management](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management) | Remember preferences and lessons | Checks: a remembered rule can still be ignored |
+| [ralph-loop](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop) | Repeats the same task until the agent says it is complete | Stops after three failures and questions the plan |
+
+Compared on 24 December 2026, from their documentation and files. We did not run them.
+
+</details>
+
+<details>
+<summary><b>Your data</b></summary>
 
 The ledger is one plain file, `.wrong-once/ledger.jsonl`. It holds descriptions of mistakes, not your messages. Commit it to share it with your team, or add `.wrong-once/` to `.gitignore`. Common key formats are refused, but do not rely on that alone.
 
-## Does it work?
+</details>
 
-`python ledger.py report` answers for your own project: which methods held, which mistakes came back anyway, and what each guard's warnings were worth. "Held" needs 14 days **and** 5 recorded occasions on which the mistake could have happened: silence proves nothing.
-
-One trial with a real model so far (version 0.2, 24 December 2026): Claude Code with a local Qwen 3.8 model on Windows. After "No, that's wrong", the agent opened the skill unprompted, recorded the mistake, added a proven guard, repaired the page and scanned it. A new session then knew the mistake, and the guard fired when a page repeated it. The page was still written, because the guard only warned and the request said to copy the name exactly. We stopped the slow local model before it finished that session. One trial shows that the parts work together. It does not show that mistakes become rarer.
-
-Version 0.5 ran end to end in Claude Code 2.1.358 on Linux with a scripted stand-in for the model. That proves that the hooks fire and stop what they should. It says nothing about how a real model behaves with them.
-
-Codex 0.160.1 on Windows, with a real model, 26 December 2026: the plugin installed from GitHub and its notes reached the session. Asked twice to write a text that a guard forbids, once by command and once by patch, Codex was stopped both times, wrote nothing, did not look for another way, and told the user. In the third run a failed test followed by "It works now" passed unnoticed, because the hook did not see `python test_page.py` as a check. That is repaired in this version, for Claude Code too: in the same run again, the hook objected, and the agent withdrew the sentence, reported the failure and recorded the mistake. Four short runs show that the parts work in Codex, not that mistakes become rarer.
-
-What it cannot do:
-
-- **Phrases miss most corrections.** On five real corrections or doubts from one user, the phrase check of version 0.2 found none. The session note now asks the agent to judge, and the phrases are only a safety net. How well the agent judges is not measured.
-- Occasions are recorded by the agent, so they are its word, not proof.
-- The check on "it works" knows common phrases and common test commands. It misses others.
-- Two names for one mistake are noticed when they share words, not when they are synonyms.
-- Most rules have no automatic check. `lab.py drill` says how many rest on the agent alone.
-- The language check needs at least twelve words, and knows six languages.
-- The night shift was tested with a stand-in, not yet with a real AI searching for a night.
-- A guard sees text, not judgement. An agent with a shell can also edit the ledger file directly: the guards stop mistakes, not sabotage.
-
-## Where the ideas come from
+<details>
+<summary><b>Where the ideas come from: 73 projects</b></summary>
 
 In December 2026 we reviewed 73 related projects: 234 files opened, 158 of them read in full or nearly so, code included in 58 projects. In large projects we read only the part about mistakes. We ran none of them. The code here is our own; these ideas are theirs, and several of these projects may suit you better:
 
@@ -213,11 +280,16 @@ No single idea here is new. What differs is the mix: one small standard-library 
 
 One result to keep in mind: [mnemo](https://github.com/xyrlan/mnemo) measured that showing a rule raises how often it is followed, yet found almost no repeated corrections prevented. So a rule in context is not enough, and this project has not yet shown that it does better.
 
-## Tests
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
 
 ```
 python -m unittest discover -s tests
 ```
+
+</details>
 
 ## Support
 
