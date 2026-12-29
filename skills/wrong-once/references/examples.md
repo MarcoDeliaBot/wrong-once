@@ -12,6 +12,7 @@ Real situations, with names and details removed.
 | "Check again" was answered by reading the same log again | `same-check-repeated` | Open two new sources first |
 | A leaked-password warning was treated as a list to shorten | `signal-treated-as-goal` | Start from the harm: where can that password spend money or read mail? |
 | Two steps in one sentence; the user took the clean-up step for the solution | `unclear-instruction` | One step at a time, with its purpose |
+| The browser was blocked, so the user got the steps to send a complaint, three times. An address of the right office was in an old email all along | `work-handed-back` | Name the result, then look for three other allowed ways before handing anything back |
 | A configuration file was printed whole, keys included | `secret-printed` | Filter values before printing |
 | The time in a message was estimated and wrong | `wrong-time-window` | Read the clock |
 

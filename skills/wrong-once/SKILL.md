@@ -1,6 +1,6 @@
 ---
 name: wrong-once
-description: Use before reporting that something worked, failed or stopped, whenever a defect is found, and whenever the user corrects you or says "check again" or "are you sure". Verifies against what the user sees, repairs the cause, counts on how many different days each kind of mistake came back, changes the method when a rule did not hold, and scans texts, pages and commands for mistakes already made.
+description: Use before reporting that something worked, failed or stopped, whenever a defect is found, and whenever a way is blocked and you are about to hand the work back, and whenever the user corrects you or says "check again" or "are you sure". Verifies against what the user sees, repairs the cause, counts on how many different days each kind of mistake came back, changes the method when a rule did not hold, and scans texts, pages and commands for mistakes already made.
 license: MIT
 ---
 
@@ -56,6 +56,17 @@ A correction needs no special words. "Were there only ten?", "I count three" and
 6. Answer with what the user sees, then explain the difference.
 
 After two attempts with the same result, the method is wrong. Do not make a third identical attempt.
+
+### When a way is blocked
+An order is done when the result exists, not when you have explained how the user could get it. One closed door is not a closed job.
+1. Name the result the user asked for, without the tool: "the complaint reaches the courier", not "the form is filled in".
+2. Try the blocked way again only if something changed.
+3. Before you hand anything back, look for at least three other ways to the same result with what you already have: another channel (email, connector, API, command), an earlier contact or conversation, another person or office that can do it.
+4. Take the first way that stays within the yes you already have. Tell the user which way you used, and what differs from the one they expected.
+5. Never go around a refusal, a permission or a security check. Another way means another allowed channel, not a trick.
+6. Hand back only the step that nobody else can do, once, in one line, with the ways you tried. Do not send the same instructions twice.
+
+"You do it" after you gave instructions is a correction: record it as `work-handed-back`.
 
 ## 5. Record it
 **First, the mistake.** Methods and guards belong to a recorded mistake. Name the kind by its cause, not by where it happened. Reuse an existing kind when the cause is the same.

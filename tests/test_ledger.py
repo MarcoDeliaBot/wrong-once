@@ -276,12 +276,14 @@ class Hooks(Base):
         for text in ("No, that's wrong", "are you sure?", "please check again", "It is still broken", "verifica meglio",
                      "forse ti sbagli", "Sei sicuro?", "¿Estás seguro?", "te equivocas", "Bist du sicher?",
                      "c'est faux", "tem certeza?", "you missed two", "It's still not right", "ti ho chiesto un'altra cosa",
-                     "non è quello che volevo", "non ci siamo"):
+                     "non è quello che volevo", "non ci siamo", "lo devi fare tu", "devi farlo tu",
+                     "I asked you to do it"):
             self.assertIsNotNone(self.hook("prompt", prompt=text), text)
 
     def test_ordinary_messages_stay_quiet(self):
         for text in ("Write a page about plumbing", "No problem, go ahead", "add a login form", "sì, procedi",
-                     "There are no errors now, thanks", "Nota: usa il blu", "Nonna's recipe page", "non ho capito il prezzo"):
+                     "There are no errors now, thanks", "Nota: usa il blu", "Nonna's recipe page", "non ho capito il prezzo",
+                     "cosa devi fare domani?"):
             self.assertIsNone(self.hook("prompt", prompt=text), text)
 
     def test_stop_asks_once_then_lets_go(self):

@@ -29,6 +29,7 @@ CORRECTION = re.compile(r"""(?ix)
   | \b(?:not\ what\ i\ wanted|still\ not\ (?:right|working|fixed|what)|you\ (?:missed|forgot|skipped|ignored)|i\ asked\ (?:you\ )?for)\b
   | \b(?:non\ ci\ siamo|non\ [eè]\ (?:quello|quanto)\ che|ti\ (?:ho|avevo)\ (?:gi[aà]\ )?(?:chiesto|detto)|te\ lo\ (?:devo|ho)\ \w+
       |hai\ (?:dimenticato|saltato|ignorato|capito\ male)|non\ hai\ (?:letto|capito|controllato|verificato|fatto))\b
+  | \b(?:(?:l[oaei]\ )?devi\ (?:far(?:l[oaei])|fare)\ tu|i\ (?:asked|told)\ you\ to\ do\ (?:it|this|that)|you\ (?:have\ to|must|should)\ do\ it,?\ not\ me)\b
   | \b(?:te\ equivocas|est[aá]\ mal|[¿]?est[aá]s\ seguro|revisa\ (?:otra\ vez|de\ nuevo)|ya\ te\ (?:lo\ )?dije|mismo\ error)\b
   | \b(?:das\ (?:ist|stimmt)\ (?:falsch|nicht)|bist\ du\ sicher|pr[uü]f\ (?:das\ )?noch\ ?mal|immer\ noch\ (?:falsch|kaputt))\b
   | \b(?:tu\ te\ trompes|c['’]est\ faux|es-tu\ s[uû]r|v[eé]rifie\ encore|m[eê]me\ erreur|voc[eê]\ errou|est[aá]\ errado|tem\ certeza)\b
